@@ -1,0 +1,59 @@
+{
+  "siteTitle": "Consultantᵝ",
+  "universities": [
+    {
+      "name": "АНО ВО «Научно-клинический центр имени Башларова»",
+      "faculties": [
+        {
+          "name": "Стоматологический факультет",
+          "courses": [
+            {
+              "name": "3 Курс",
+              "subjects": [
+                {
+                  "name": "Философия",
+                  "testIds": [
+                    "t-mxezah6y-ejtbeuhwm8"
+                  ]
+                },
+                {
+                  "name": "Иммунология",
+                  "testIds": [
+                    "t-mxez9gql-8xmb67ucvj"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "repos": [
+    {
+      "repo": "ConsultantCloud/31d2156b6b",
+      "groups": [
+        "e377d506fe.json"
+      ]
+    }
+  ],
+  "tests": {
+    "t-mxez9gql-8xmb67ucvj": {
+      "repo": "ConsultantCloud/31d2156b6b",
+      "file": "65b157a04dbf.json",
+      "parts": null,
+      "title": "Аттестация 26.11.2026",
+      "questionCount": 150,
+      "bytes": 96437
+    },
+    "t-mxezah6y-ejtbeuhwm8": {
+      "repo": "ConsultantCloud/31d2156b6b",
+      "file": "c2a70646c0c5p1.json",
+      "parts": null,
+      "title": "Экзамен: Зимняя сессия 2026",
+      "questionCount": 1559,
+      "bytes": 697567
+    }
+  },
+  "next": null
+}
