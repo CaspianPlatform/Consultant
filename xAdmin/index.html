@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<title>xAdmin</title>
+<style>
+  :root{
+    --bg:#0a0a0a; --panel:#141414; --panel2:#1f1f1f; --border:#333;
+    --text:#e8e8e8; --muted:#888; --accent:#4a9eff; --good:#2ecc71; --bad:#e74c3c; --star:#f1c40f;
+    --white:#ffffff; --black:#000000;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html, body { width:100%; min-height:100vh; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); -webkit-text-size-adjust:100%; }
+  body { display:flex; flex-direction:column; overflow-x:hidden; }
+  header { background:var(--panel); border-bottom:1px solid var(--border); padding:12px 16px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; width:100%; flex-shrink:0; }
+  .header-title { font-size:16px; font-weight:600; color:var(--white); }
+  .status { font-size:12px; padding:6px 12px; border-radius:8px; background:var(--panel2); border:1px solid var(--border); display:flex; align-items:center; gap:6px; font-weight:600; }
+  .status::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--muted); }
+  .status.online { background:rgba(46,204,113,0.15); color:var(--good); border-color:var(--good); }
+  .status.online::before { background:var(--good); }
+  .status.offline { background:rgba(231,76,60,0.15); color:var(--bad); border-color:var(--bad); }
+  .status.offline::before { background:var(--bad); }
+  .main-container { flex:1; width:100%; max-width:800px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:16px; }
+  .card { background:var(--panel); border-radius:12px; padding:18px; border:1px solid var(--border); width:100%; }
+  .card h2 { font-size:16px; color:var(--white); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .card h2 svg { flex-shrink:0; color:var(--accent); }
+  label { display:block; margin-bottom:8px; font-size:13px; color:var(--muted); font-weight:600; }
+  .setting-input, select, textarea { background:var(--panel2); border:1px solid var(--border); color:var(--white); padding:10px 12px; border-radius:8px; width:100%; font-size:14px; margin-bottom:12px; outline:none; font-family:inherit; }
+  .setting-input:focus, select:focus, textarea:focus { border-color:var(--accent); }
+  select { cursor:pointer; -webkit-appearance:none; appearance:none; }
+  textarea { min-height:150px; resize:vertical; font-family:monospace; line-height:1.4; }
+  .btn { background:var(--white); color:var(--black); border:none; padding:10px 16px; border-radius:8px; font-weight:600; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; font-family:inherit; }
+  .btn:hover { background:#ddd; } .btn:active { transform:scale(0.97); } .btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .btn svg { flex-shrink:0; }
+  .btn-dark { background:var(--panel2); color:var(--white); border:1px solid var(--border); } .btn-dark:hover { background:#2a2a2a; border-color:var(--white); }
+  .btn-accent { background:var(--accent); color:var(--white); } .btn-accent:hover { background:#3b8edb; }
+  .btn-danger { background:var(--bad); color:var(--white); } .btn-danger:hover { background:#c0392b; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .row .btn { flex:1; min-width:100px; }
+  .status-msg { font-size:13px; margin-top:12px; padding:10px 12px; border-radius:8px; display:none; align-items:center; gap:8px; line-height:1.3; }
+  .status-msg.ok { background:rgba(46,204,113,0.15); border:1px solid var(--good); color:var(--good); display:flex; }
+  .status-msg.err { background:rgba(231,76,60,0.15); border:1px solid var(--bad); color:var(--bad); display:flex; }
+  .status-msg svg { flex-shrink:0; }
+  .hint { font-size:12px; color:var(--muted); margin-top:-8px; margin-bottom:12px; line-height:1.4; }
+  .hidden { display:none !important; }
+  .tree-box { display:flex; flex-direction:column; gap:8px; }
+  .breadcrumbs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; margin-bottom:8px; color:var(--muted); line-height:1.5; }
+  .breadcrumbs span.crumb { cursor:pointer; color:var(--accent); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; }
+  .breadcrumbs span.crumb:hover { color:#7ab8ff; }
+  .breadcrumbs span.sep { color:var(--border); display:inline-flex; align-items:center; }
+  .nav-row { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; transition:0.2s; flex-wrap:wrap; }
+  .nav-row:hover { border-color:var(--accent); }
+  .nav-row-title { display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:150px; cursor:pointer; padding:4px 0; }
+  .nav-row-title svg { color:var(--accent); flex-shrink:0; }
+  .nav-row-actions { display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+  .nav-row-actions .btn { padding:6px 10px; font-size:12px; min-width:0; flex:0 0 auto; }
+  .nav-arrow { width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-45deg); margin-left:8px; flex-shrink:0; }
+  .test-item { background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13px; flex-wrap:wrap; }
+  .test-item .meta { color:var(--muted); font-size:12px; margin-top:4px; display:flex; align-items:center; gap:6px; }
+  .test-item-info { display:flex; flex-direction:column; overflow:hidden; flex:1; min-width:150px; }
+  .test-item-title { font-weight:600; display:flex; align-items:center; gap:6px; }
+  .test-item-title svg { color:var(--muted); flex-shrink:0; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  .dot.red { background:var(--bad); } .dot.yellow { background:var(--star); }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:50; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity 0.2s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+  .modal-overlay.show { display:flex; opacity:1; }
+  .modal { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 20px; width:100%; max-width:500px; box-shadow:0 20px 60px rgba(0,0,0,0.6); transform:scale(0.92); transition:transform 0.2s; max-height:90vh; display:flex; flex-direction:column; }
+  .modal-overlay.show .modal { transform:scale(1); }
+  .modal-title { font-size:17px; font-weight:700; color:var(--white); margin-bottom:16px; line-height:1.3; flex-shrink:0; }
+  .modal-body { overflow-y:auto; flex:1; margin-bottom:16px; }
+  .modal-actions { display:flex; gap:8px; flex-shrink:0; } .modal-actions .btn { flex:1; padding:11px 14px; }
+  .loading-overlay { position:fixed; inset:0; background:rgba(10,10,10,0.85); z-index:100; display:none; align-items:center; justify-content:center; flex-direction:column; gap:16px; opacity:0; transition:opacity 0.2s; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+  .loading-overlay.show { display:flex; opacity:1; }
+  .spinner { width:40px; height:40px; border:4px solid var(--panel2); border-top-color:var(--accent); border-radius:50%; animation:spin 0.8s linear infinite; }
+  @keyframes spin { 100% { transform:rotate(360deg); } }
+  .loading-text { color:var(--white); font-weight:600; font-size:14px; }
+  .diag-panel, .search-panel { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-top:-4px; margin-bottom:12px; font-size:13px; line-height:1.5; }
+  .diag-panel:empty, .search-panel:empty { display:none; }
+  .diag-panel { max-height:320px; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .diag-panel::-webkit-scrollbar { width:6px; }
+  .diag-panel::-webkit-scrollbar-track { background:transparent; }
+  .diag-panel::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+  .diag-panel::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+  .diag-head, .search-head { display:flex; align-items:center; gap:8px; font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); margin-bottom:8px; position:sticky; top:-10px; background:var(--bg); padding:4px 0; z-index:1; }
+  .diag-head svg, .search-head svg { color:var(--accent); flex-shrink:0; }
+  .diag-group { margin-bottom:10px; } .diag-group:last-child { margin-bottom:0; }
+  .diag-group-title { font-weight:600; color:var(--text); margin-bottom:6px; font-size:12px; }
+  .diag-group-title.warn { color:var(--star); } .diag-group-title.bad { color:var(--bad); } .diag-group-title.info { color:var(--accent); }
+  .diag-item { display:flex; align-items:flex-start; gap:6px; width:100%; text-align:left; background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:6px; font-size:12px; cursor:pointer; margin-bottom:4px; font-family:inherit; white-space:normal; word-break:break-word; line-height:1.35; }
+  .diag-item:hover { border-color:var(--accent); }
+  .diag-item svg { color:var(--accent); flex-shrink:0; margin-top:2px; }
+  .diag-item b { color:var(--accent); margin-right:4px; }
+  .diag-empty { color:var(--good); font-size:12px; font-weight:600; }
+  .search-input-wrap { display:flex; gap:8px; margin-bottom:8px; } .search-input-wrap input { margin-bottom:0; }
+  .search-result { display:flex; align-items:flex-start; gap:6px; width:100%; text-align:left; background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:6px; font-size:12px; cursor:pointer; margin-bottom:4px; font-family:inherit; white-space:normal; word-break:break-word; }
+  .search-result:hover { border-color:var(--accent); }
+  .search-result svg { color:var(--accent); flex-shrink:0; margin-top:2px; }
+  .search-result b { color:var(--accent); margin-right:4px; }
+  .search-result .snip { color:var(--muted); font-size:11px; margin-top:2px; display:block; }
+  .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px, 1fr)); gap:8px; margin-bottom:16px; }
+  .stat-item { background:var(--panel2); border:1px solid var(--border); border-radius:6px; padding:8px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .stat-item .val { font-size:18px; font-weight:700; color:var(--white); margin-bottom:2px; }
+  .stat-item .lbl { font-size:11px; color:var(--muted); line-height:1.2; }
+  .stat-item.bad .val { color:var(--bad); } .stat-item.good .val { color:var(--good); }
+  .stat-section { margin-bottom:16px; }
+  .stat-section h3 { font-size:14px; color:var(--white); margin-bottom:8px; border-bottom:1px solid var(--border); padding-bottom:4px; }
+  .stat-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:12px; }
+  .stat-bar-label { width:60px; text-align:right; color:var(--muted); }
+  .stat-bar-track { flex:1; height:8px; background:var(--border); border-radius:4px; overflow:hidden; }
+  .stat-bar-fill { height:100%; background:var(--accent); border-radius:4px; }
+  .stat-bar-val { width:30px; text-align:left; font-weight:bold; }
+  .form-q-card { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px; position:relative; }
+  .form-q-card .form-q-del { position:absolute; top:8px; right:8px; padding:4px; background:var(--bad); color:white; border:none; border-radius:4px; cursor:pointer; }
+  .form-q-card .form-q-del:hover { opacity:0.8; }
+  .form-q-card label { margin-top:8px; }
+  .form-q-card input, .form-q-card textarea { margin-bottom:8px; font-family:inherit; }
+  .form-opt-row { display:flex; gap:8px; margin-bottom:4px; align-items:center; }
+  .form-opt-row input[type="checkbox"] { width:20px; height:20px; margin-bottom:0; accent-color:var(--good); cursor:pointer; flex-shrink:0; }
+  .form-opt-row input[type="text"] { margin-bottom:0; }
+  .form-opt-row .form-opt-del { padding:4px; background:var(--bad); color:white; border:none; border-radius:4px; cursor:pointer; flex-shrink:0; }
+  .repo-row { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .repo-row-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .repo-name { font-family: monospace; font-size: 13px; color: var(--white); font-weight: 600; }
+  .repo-meta { font-size: 12px; color: var(--muted); }
+  .repo-bar-bg { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .repo-bar-fill { height: 100%; background: var(--good); border-radius: 3px; transition: width 0.3s; }
+  .repo-bar-fill.warn { background: var(--star); }
+  .repo-bar-fill.bad { background: var(--bad); }
+  .mem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; margin-bottom: 16px; }
+  .mem-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 10px; text-align: center; }
+  .mem-item .val { font-size: 16px; font-weight: 700; color: var(--white); margin-bottom: 2px; }
+  .mem-item .lbl { font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">xAdmin</div>
+  <div style="display:flex; align-items:center; gap:8px;">
+    <button class="btn btn-dark hidden" id="headerStorageBtn" title="Хранилище и статистика" style="padding: 6px 10px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+      </svg>
+    </button>
+    <div class="status offline" id="connStatus">Не подключено</div>
+    <button class="btn btn-dark hidden" id="headerLogoutBtn" style="padding:6px 10px; font-size:12px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+      Выход
+    </button>
+  </div>
+</header>
+
+<div class="main-container">
+  <div class="card" id="settingsCard">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      Подключение
+    </h2>
+    <label>GitHub Token</label>
+    <input type="password" class="setting-input" id="tokenInput" placeholder="github_pat_..." autocomplete="off">
+    <div class="hint" style="margin-top:-8px; color:var(--border); display:flex; align-items:flex-start; gap:6px;">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:2px;">
+    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+    <line x1="12" y1="9" x2="12" y2="13"></line>
+    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+  </svg>
+  <span>Токен хранится в localStorage. Используйте fine-grained PAT с доступом только к нужным репозиториям.</span>
+</div>
+    <label>Репозиторий (owner/repo)</label>
+    <input type="text" class="setting-input" id="repoInput" placeholder="username/my-tests" autocomplete="off">
+    <div class="row">
+      <button class="btn btn-accent" id="saveSettingsBtn">Подключиться</button>
+      <button class="btn btn-dark" id="logoutBtn">Стереть токен</button>
+    </div>
+    <div class="status-msg" id="settingsMsg"></div>
+  </div>
+
+  <div class="card hidden" id="titleCard">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+      Название сайта
+    </h2>
+    <input type="text" class="setting-input" id="siteTitleInput" placeholder="Например: Мои тесты">
+    <button class="btn btn-accent" id="saveTitleBtn">Сохранить название</button>
+    <div class="status-msg" id="titleMsg"></div>
+  </div>
+
+  <div class="card hidden" id="addCard">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      Добавление зачёта
+    </h2>
+    <label>1. Вуз</label>
+    <div class="row">
+      <select id="selUniversity"><option value="">Выберите ВУЗ</option></select>
+      <input type="text" class="setting-input" id="newUniversityName" placeholder="Новый ВУЗ" style="margin-bottom:0;">
+      <button class="btn btn-dark" id="addUniversityBtn" style="flex:0;">Добавить</button>
+    </div>
+    <label>2. Факультет</label>
+    <div class="row">
+      <select id="selFaculty" disabled><option value="">Выберите Факультет</option></select>
+      <input type="text" class="setting-input" id="newFacultyName" placeholder="Новый Факультет" style="margin-bottom:0;">
+      <button class="btn btn-dark" id="addFacultyBtn" style="flex:0;" disabled>Добавить</button>
+    </div>
+    <label>3. Курс</label>
+    <div class="row">
+      <select id="selCourse" disabled><option value="">Выберите Курс</option></select>
+      <input type="text" class="setting-input" id="newCourseName" placeholder="Новый Курс" style="margin-bottom:0;">
+      <button class="btn btn-dark" id="addCourseBtn" style="flex:0;" disabled>Добавить</button>
+    </div>
+    <label>4. Предмет</label>
+    <div class="row">
+      <select id="selSubject" disabled><option value="">Выберите Предмет</option></select>
+      <input type="text" class="setting-input" id="newSubjectName" placeholder="Новый Предмет" style="margin-bottom:0;">
+      <button class="btn btn-dark" id="addSubjectBtn" style="flex:0;" disabled>Добавить</button>
+    </div>
+    <hr style="border-color:var(--border); margin:20px 0;">
+    <label>5. Название зачёта</label>
+    <input type="text" class="setting-input" id="newTestTitle" placeholder="Например: Аттестация 26.11.2026">
+    <label>6. Вопросы (RAW)</label>
+    <div class="row" style="margin-bottom:8px;">
+      <button class="btn btn-dark" id="importFileBtn" style="flex:0 0 auto;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Импорт
+      </button>
+      <button class="btn btn-dark" id="statsBtn" style="flex:0 0 auto;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+        Статистика
+      </button>
+      <input type="file" id="importFileInput" accept=".txt,.text,text/plain" class="hidden">
+    </div>
+    <textarea id="newTestRaw" placeholder="Иммунитет — это&#10;− способ питания клеток&#10;+ способность организма защищаться...&#10;&#10;Следующий вопрос...&#10;− вариант 1&#10;+ вариант 2"></textarea>
+    <div class="search-panel" id="addSearchPanel">
+      <div class="search-head">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Поиск по вопросу
+      </div>
+      <div class="search-input-wrap">
+        <input type="text" class="setting-input" id="addSearchInput" placeholder="Введите текст для поиска...">
+      </div>
+      <div id="addSearchResults"></div>
+    </div>
+    <div class="diag-panel" id="addDiagPanel"></div>
+    <div class="hint">Вопросы разделяются пустой строкой. Правильный ответ начинается с <b>+</b>, неправильные с <b>−</b> или <b>-</b>.</div>
+    <div class="row">
+      <button class="btn btn-accent" id="addTestBtn">Сохранить в GitHub</button>
+      <button class="btn btn-dark" id="previewBtn">Проверить RAW</button>
+    </div>
+    <div class="status-msg" id="addMsg"></div>
+  </div>
+
+  <div class="card hidden" id="listCard">
+    <h2>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+      Содержимое базы
+    </h2>
+    <div class="tree-box" id="treeBox"></div>
+    <div class="row" style="margin-top:16px;">
+      <button class="btn btn-dark" id="reloadBtn">Обновить данные</button>
+      <button class="btn btn-dark" id="downloadJsonBtn">Скачать JSON</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="uiModal">
+  <div class="modal" id="uiModalBox">
+    <div class="modal-title" id="uiModalTitle"></div>
+    <div class="modal-body" id="uiModalBody"></div>
+    <div class="modal-actions" id="uiModalActions"></div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Сохранение в GitHub...</div>
+</div>
+
+<script>
+const STORAGE_KEY = 'xadmin_shard_cfg_v5';
+const PATH_KEY = 'xadmin_shard_path';
+const MANIFEST_KEY = 'xadmin_manifest_v5';
+const DRAFT_KEY = 'xadmin_draft_v5';
+let cfg = { token: '', siteRepo: '' };
+let DB = null, CHAIN = [], MANIFEST = null;
+let currentPath = { ui: null, fi: null, ci: null, si: null };
+const LIMIT_FILE = 600 * 1024;       // снижено: base64 добавляет ~33%
+const LIMIT_REPO = 900 * 1024 * 1024;
+const testCache = new Map();
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(prefix){ return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6); }
+function randHex(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2,'0')).join('').slice(0,n); }
+function bytesOf(str){ return new TextEncoder().encode(str).length; }
+function showMsg(el, text, ok){ if(!el) return; el.innerHTML = (ok?ICONS.ok:ICONS.err) + '<span>' + esc(text) + '</span>'; el.className = 'status-msg ' + (ok?'ok':'err'); }
+function showLoading(t='Сохранение в GitHub...'){ $('loadingOverlay').querySelector('.loading-text').textContent = t; $('loadingOverlay').classList.add('show'); }
+function hideLoading(){ $('loadingOverlay').classList.remove('show'); }
+
+const ICONS = {
+  uni: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path></svg>',
+  fac: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>',
+  course: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>',
+  subj: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>',
+  file: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+  edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>',
+  download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
+  ok: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+  err: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+  warn: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+  search: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+  upload: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>',
+  logout: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>',
+  chevron: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin:0 2px;"><polyline points="9 18 15 12 9 6"></polyline></svg>',
+  chart: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>',
+  copy: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>',
+  pointer: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>',
+  cross: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+};
+
+async function ghFetch(url, opts={}, retries=2){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctrl.signal, headers: {
+      'Authorization': 'Bearer ' + cfg.token,
+      'Accept': 'application/vnd.github+json',
+      ...(opts.headers||{})
+    }});
+    if (res.status === 403) {
+      const remaining = res.headers.get('x-ratelimit-remaining');
+      if (remaining === '0') {
+        const resetTime = res.headers.get('x-ratelimit-reset');
+        const waitMin = Math.ceil((resetTime * 1000 - Date.now()) / 60000);
+        throw new Error(`Превышен лимит запросов к GitHub API. Подождите ~${waitMin} мин.`);
+      }
+    }
+    // Retry на 5xx
+    if (res.status >= 500 && retries > 0) {
+      clearTimeout(timer);
+      await new Promise(r => setTimeout(r, 800 * (3 - retries)));
+      return ghFetch(url, opts, retries - 1);
+    }
+    return res;
+  } catch(e){
+    if (e.name === 'AbortError' && retries > 0) {
+      clearTimeout(timer);
+      await new Promise(r => setTimeout(r, 800 * (3 - retries)));
+      return ghFetch(url, opts, retries - 1);
+    }
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+async function ghGetFile(repo, path){
+  const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+  const res = await ghFetch(url);
+  if (res.status === 404) return { content: null, sha: null };
+  if (!res.ok) throw new Error(`GET ${repo}/${path} — ${res.status}`);
+  const data = await res.json();
+  if (Array.isArray(data)) throw new Error(`${path} — это директория`);
+  const bin = atob(data.content.replace(/\n/g,''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return { content: new TextDecoder().decode(bytes), sha: data.sha };
+}
+
+async function ghPutFile(repo, path, content, sha, message){
+  const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+  const bytes = new TextEncoder().encode(content);
+  let bin = ''; bytes.forEach(b => bin += String.fromCharCode(b));
+  const encoded = btoa(bin);
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let currentSha = sha;
+    if (currentSha === null || currentSha === undefined) {
+      try {
+        const existing = await ghGetFile(repo, path);
+        if (existing.sha) currentSha = existing.sha;
+      } catch (e) {}
+    }
+
+    const body = { message: message || `update ${path}`, content: encoded };
+    if (currentSha) body.sha = currentSha;
+
+    const res = await ghFetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    if (res.ok) return res.json();
+
+    if (res.status === 409 && attempt < 2) {
+      console.warn(`Конфликт SHA для ${path}, попытка ${attempt + 1}.`);
+      sha = null;
+      await new Promise(r => setTimeout(r, 500));
+      continue;
+    }
+
+    const t = await res.text();
+    throw new Error(`PUT ${repo}/${path} — ${res.status}. ${t.slice(0,150)}`);
+  }
+}
+
+async function ghDeleteFile(repo, path, sha){
+  const url = `https://api.github.com/repos/${repo}/contents/${path}`;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let currentSha = sha;
+    if (!currentSha) {
+      try {
+        const existing = await ghGetFile(repo, path);
+        if (existing.sha) currentSha = existing.sha;
+        else return;
+      } catch(e) { return; }
+    }
+
+    const res = await ghFetch(url, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `delete ${path}`, sha: currentSha })
+    });
+
+    if (res.status === 200 || res.status === 204) return;
+    if (res.status === 404) return;
+
+    if ((res.status === 409 || res.status === 422) && attempt < 2) {
+      console.warn(`Конфликт при удалении ${path}, попытка ${attempt + 1}.`);
+      await new Promise(r => setTimeout(r, 500));
+      continue;
+    }
+
+    const t = await res.text();
+    throw new Error(`DELETE ${repo}/${path} — ${res.status}. ${t.slice(0,150)}`);
+  }
+}
+
+async function createRepo(name){
+  const isPrivate = await uiConfirm(
+    'Создание репозитория',
+    `Будет создан репозиторий «${name}».\n\nСделать его приватным? (рекомендуется)`,
+    'Приватный',
+    false
+  );
+  for (let attempt = 0; attempt < 3; attempt++){
+    const nm = attempt === 0 ? name : randHex(10);
+    const res = await ghFetch('https://api.github.com/user/repos', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nm, private: isPrivate, auto_init: true, description: 'xAdmin shard', has_issues: false, has_wiki: false, has_projects: false })
+    });
+    if (res.ok) return await res.json();
+    if (res.status === 422) continue;
+    const t = await res.text();
+    throw new Error(`createRepo ${nm} — ${res.status}. ${t.slice(0,150)}`);
+  }
+  throw new Error('createRepo: не удалось подобрать имя');
+}
+
+/* ============================================================
+   RAW PARSING
+   ============================================================ */
+function stripQuestionPrefix(line) {
+  let s = line.trim();
+  s = s.replace(/^\uFEFF/, '');
+  s = s.replace(/^Вопрос\s*\d+\s*[:.)\-]?\s*/i, '');
+  s = s.replace(/^\d+\s*[.):\-]\s*/, '');
+  s = s.replace(/^[a-zA-Zа-яА-Я]\s*[.):\-]\s+/, '');
+  return s.trim();
+}
+function stripOptionPrefix(line) {
+  let s = line.trim();
+  s = s.replace(/^\uFEFF/, '');
+  s = s.replace(/^\d+\s*[.):\-]\s*/, '');
+  s = s.replace(/^[a-zA-Zа-яА-Я]\s*[.):\-]\s+/, '');
+  return s.trim();
+}
+function parseOptionLine(line) {
+  const raw = line.trim();
+  if (!raw) return null;
+  if (raw.startsWith('+') || raw.startsWith('*')) return { isCorrect: true, text: stripOptionPrefix(raw.slice(1)) };
+  if (raw.startsWith('−') || raw.startsWith('-')) return { isCorrect: false, text: stripOptionPrefix(raw.slice(1)) };
+  return null;
+}
+function cleanRaw(text) {
+  if (!text) return '';
+  let s = String(text);
+  s = s.replace(/^\uFEFF/, ''); s = s.replace(/\r\n?/g, '\n'); s = s.replace(/\t/g, ' ');
+  const lines = s.split('\n'); const out = []; let seenOptionInBlock = false; let atStart = true;
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i]; const trimmed = rawLine.trim();
+    if (!trimmed) { out.push(''); seenOptionInBlock = false; atStart = true; continue; }
+    const opt = parseOptionLine(trimmed);
+    if (opt) { out.push((opt.isCorrect ? '+' : '−') + ' ' + opt.text); seenOptionInBlock = true; atStart = false; continue; }
+    if (!seenOptionInBlock) { const cleaned = atStart ? stripQuestionPrefix(trimmed) : trimmed; out.push(cleaned || trimmed); atStart = false; }
+    else { const cleaned = stripQuestionPrefix(trimmed); out.push(cleaned || trimmed); seenOptionInBlock = false; atStart = false; }
+  }
+  while (out.length && !out[0].trim()) out.shift();
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  const collapsed = [];
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i].trim() && collapsed.length && !collapsed[collapsed.length - 1].trim()) continue;
+    collapsed.push(out[i]);
+  }
+  return collapsed.join('\n');
+}
+function splitQuestionBlocks(cleaned) {
+  const lines = cleaned.split('\n');
+  const hasBlank = lines.some(l => !l.trim());
+  if (hasBlank) {
+    const blocks = []; let cur = [];
+    for (const line of lines) { if (!line.trim()) { if (cur.length) { blocks.push(cur); cur = []; } } else cur.push(line); }
+    if (cur.length) blocks.push(cur);
+    return blocks;
+  }
+  const blocks = []; let cur = []; let seenOption = false;
+  for (const line of lines) {
+    const isOpt = line.startsWith('+') || line.startsWith('*') || line.startsWith('−') || line.startsWith('-');
+    if (!isOpt && seenOption) { blocks.push(cur); cur = [line]; seenOption = false; }
+    else { cur.push(line); if (isOpt) seenOption = true; }
+  }
+  if (cur.length) blocks.push(cur);
+  return blocks;
+}
+function parseRawSmart(cleaned) {
+  const blocks = splitQuestionBlocks(cleaned);
+  const out = [];
+  blocks.forEach(block => {
+    const lines = block.map(l => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    const q = lines[0]; const opts = []; const correctSet = [];
+    for (let i = 1; i < lines.length; i++) {
+      const l = lines[i];
+      if (l.startsWith('+') || l.startsWith('*')) { opts.push(l.slice(1).trim()); correctSet.push(opts.length - 1); }
+      else if (l.startsWith('−') || l.startsWith('-')) { opts.push(l.slice(1).trim()); }
+    }
+    if (q) out.push({ q, opts, correct: correctSet.length ? correctSet[0] : -1, correctSet, correctCount: correctSet.length });
+  });
+  return out;
+}
+
+/* ============================================================
+   DIAGNOSTICS + SEARCH + IMPORT
+   ============================================================ */
+function diagnoseRaw(cleaned) {
+  const questions = parseRawSmart(cleaned);
+  const noPlus = [], noMinus = [], fewOpts = [], noOpts = []; const byCorrectCount = {};
+  questions.forEach((qn, idx) => {
+    const optCount = qn.opts.length; const plusCount = qn.correctCount; const minusCount = optCount - plusCount;
+    if (optCount === 0) { noOpts.push(idx); return; }
+    if (plusCount === 0) noPlus.push(idx);
+    if (minusCount === 0 && optCount >= 2) noMinus.push(idx);
+    if (optCount < 2) fewOpts.push(idx);
+    if (plusCount > 0) { if (!byCorrectCount[plusCount]) byCorrectCount[plusCount] = []; byCorrectCount[plusCount].push(idx); }
+  });
+  return { questions, noPlus, noMinus, fewOpts, noOpts, byCorrectCount };
+}
+
+function renderDiagPanel(panelEl, textareaEl, cleaned) {
+  if (!panelEl) return;
+  if (!cleaned || !cleaned.trim()) { panelEl.innerHTML = ''; return; }
+  const d = diagnoseRaw(cleaned);
+  const total = d.questions.length;
+  if (total === 0) { panelEl.innerHTML = ''; return; }
+  const parts = [];
+  parts.push('<div class="diag-head">' + ICONS.warn + '<span>Диагностика: ' + total + ' вопр.</span></div>');
+  function group(title, cls, arr) {
+    if (!arr.length) return;
+    parts.push('<div class="diag-group">');
+    parts.push('<div class="diag-group-title ' + cls + '">' + esc(title) + ' (' + arr.length + ')</div>');
+    arr.forEach(idx => {
+      const qn = d.questions[idx];
+      const short = qn.q.length > 80 ? qn.q.slice(0, 80) + '...' : qn.q;
+      parts.push('<button type="button" class="diag-item" data-jump="' + idx + '">' + ICONS.pointer + '<div><b>' + (idx + 1) + '.</b> ' + esc(short) + '</div></button>');
+    });
+    parts.push('</div>');
+  }
+  group('Нет правильного ответа (+)', 'bad', d.noPlus);
+  group('Нет неправильного ответа (−)', 'warn', d.noMinus);
+  group('Меньше 2 вариантов', 'warn', d.fewOpts);
+  group('Нет вариантов', 'bad', d.noOpts);
+  const counts = Object.keys(d.byCorrectCount).map(Number).sort((a,b) => a-b);
+  counts.forEach(c => group(`С ${c} правильн${c === 1 ? 'ым' : 'ыми'} (+)`, 'info', d.byCorrectCount[c]));
+  if (!d.noPlus.length && !d.noOpts.length) parts.push('<div class="diag-empty">Критических проблем нет</div>');
+  panelEl.innerHTML = parts.join('');
+  panelEl.querySelectorAll('[data-jump]').forEach(btn => btn.addEventListener('click', () => highlightQuestionInTextarea(textareaEl, Number(btn.dataset.jump), d.questions)));
+}
+
+function renderSearchResults(resultsEl, textareaEl, cleaned, query) {
+  if (!resultsEl) return;
+  const q = (query || '').trim().toLowerCase();
+  if (!q) { resultsEl.innerHTML = ''; return; }
+  const questions = parseRawSmart(cleaned);
+  const matches = [];
+  questions.forEach((qn, idx) => { if (qn.q.toLowerCase().includes(q)) matches.push({ idx, qn }); });
+  if (!matches.length) { resultsEl.innerHTML = '<div class="search-result" style="cursor:default; color:var(--muted);">Ничего не найдено</div>'; return; }
+  resultsEl.innerHTML = matches.map(m => {
+    const short = m.qn.q.length > 100 ? m.qn.q.slice(0, 100) + '...' : m.qn.q;
+    return '<button type="button" class="search-result" data-search-jump="' + m.idx + '">' + ICONS.pointer + '<div><b>' + (m.idx + 1) + '.</b> ' + esc(short) + '</div></button>';
+  }).join('');
+  resultsEl.querySelectorAll('[data-search-jump]').forEach(btn => btn.addEventListener('click', () => highlightQuestionInTextarea(textareaEl, Number(btn.dataset.searchJump), questions)));
+}
+
+function highlightQuestionInTextarea(textareaEl, idx, questions) {
+  if (!textareaEl) return;
+  const qn = questions[idx]; if (!qn) return;
+  const needle = qn.q.trim(); if (!needle) return;
+  let occurrence = 0;
+  for (let i = 0; i < idx; i++) if (questions[i].q.trim().toLowerCase() === needle.toLowerCase()) occurrence++;
+  const hay = textareaEl.value; let pos = -1; let startSearch = 0;
+  for (let c = 0; c <= occurrence; c++) { pos = hay.toLowerCase().indexOf(needle.toLowerCase(), startSearch); if (pos === -1) break; startSearch = pos + needle.length; }
+  if (pos === -1) { pos = hay.toLowerCase().indexOf(needle.toLowerCase()); if (pos === -1) return; }
+  textareaEl.focus(); textareaEl.setSelectionRange(pos, pos + needle.length);
+  const before = hay.slice(0, pos);
+  const lineHeight = parseFloat(getComputedStyle(textareaEl).lineHeight) || 20;
+  const linesBefore = before.split('\n').length - 1;
+  textareaEl.scrollTop = Math.max(0, linesBefore * lineHeight - textareaEl.clientHeight / 2);
+}
+
+function decodeFileBuffer(buffer) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
+  catch (e) { try { return new TextDecoder('windows-1251').decode(buffer); } catch (e2) { return new TextDecoder('utf-8').decode(buffer); } }
+}
+
+function handleFileImport(file, textareaEl, diagPanelEl, searchResultsEl, msgEl) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const text = decodeFileBuffer(reader.result);
+      const cleaned = cleanRaw(text);
+      if (!cleaned.trim()) { if (msgEl) showMsg(msgEl, 'Файл пуст или не удалось распознать текст', false); return; }
+      if (textareaEl) { textareaEl.value = cleaned; textareaEl.dispatchEvent(new Event('input')); }
+      if (diagPanelEl) renderDiagPanel(diagPanelEl, textareaEl, cleaned);
+      if (searchResultsEl) searchResultsEl.innerHTML = '';
+      const qCount = parseRawSmart(cleaned).length;
+      if (msgEl) showMsg(msgEl, 'Импортировано вопросов: ' + qCount, true);
+    } catch (e) { if (msgEl) showMsg(msgEl, 'Ошибка чтения файла: ' + e.message, false); }
+  };
+  reader.onerror = () => { if (msgEl) showMsg(msgEl, 'Не удалось прочитать файл', false); };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ============================================================
+   PREVIEW / STATS / FORM
+   ============================================================ */
+function showPreviewModal(rawText) {
+  const cleaned = cleanRaw(rawText);
+  const questions = parseRawSmart(cleaned);
+  if (!questions.length) return uiAlert('Предпросмотр', 'Вопросы не найдены.');
+  let html = '';
+  questions.forEach((q, i) => {
+    let optsHtml = '';
+    q.opts.forEach((opt, j) => {
+      const isCorrect = q.correctSet.includes(j);
+      optsHtml += `<div style="display:flex; gap:8px; align-items:center; margin-bottom:4px; padding:6px 10px; border-radius:6px; border:1px solid ${isCorrect ? 'var(--good)' : 'var(--border)'}; background:${isCorrect ? 'rgba(46,204,113,0.1)' : 'var(--panel2)'};">
+        <div style="width:16px; height:16px; border-radius:4px; border:2px solid ${isCorrect ? 'var(--good)' : 'var(--muted)'}; background:${isCorrect ? 'var(--good)' : 'transparent'}; flex-shrink:0;"></div>
+        <div style="font-size:13px; color:${isCorrect ? 'var(--good)' : 'var(--text)'};">${esc(opt)}</div>
+      </div>`;
+    });
+    html += `<div style="margin-bottom:20px; border-bottom:1px solid var(--border); padding-bottom:16px;">
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px; text-transform:uppercase; font-weight:700;">Вопрос ${i+1}</div>
+      <div style="font-size:15px; font-weight:600; margin-bottom:12px; line-height:1.4;">${esc(q.q)}</div>
+      ${optsHtml}
+    </div>`;
+  });
+  openModal({ title: 'Предпросмотр теста', bodyHTML: html, buttons: [{ text: 'Закрыть', class: 'btn-accent', value: true }], bodyStyle: 'max-height: 70vh; overflow-y: auto; padding-right: 8px;' });
+}
+
+function showStatsModal() {
+  const rawText = $('newTestRaw').value;
+  if (!rawText.trim()) return uiAlert('Статистика', 'Поле RAW пустое.');
+  const cleaned = cleanRaw(rawText);
+  const questions = parseRawSmart(cleaned);
+  if (!questions.length) return uiAlert('Статистика', 'Не удалось распознать ни одного вопроса.');
+  let noCorrect = 0, noMinus = 0, fewOpts = 0, twoPlus = 0, threePlus = 0;
+  let totalOpts = 0, totalWordsQ = 0, totalWordsO = 0;
+  let minQ = Infinity, maxQ = 0, minO = Infinity, maxO = 0;
+  let shortQ = 0, shortO = 0;
+  const counts = {}; const qTexts = new Map(); const dupSet = new Set();
+  questions.forEach((q, idx) => {
+    if (q.correct === -1) noCorrect++;
+    const optCount = q.opts.length; totalOpts += optCount;
+    if (optCount < 2) fewOpts++;
+    // ИСПРАВЛЕНО: noMinus теперь инкрементируется
+    if (optCount >= 2 && (optCount - q.correctCount) === 0) noMinus++;
+    if (q.correctCount === 2) twoPlus++;
+    if (q.correctCount >= 3) threePlus++;
+    if (q.correctCount > 0) counts[q.correctCount] = (counts[q.correctCount] || 0) + 1;
+    const qLen = q.q.length; totalWordsQ += q.q.split(/\s+/).filter(Boolean).length;
+    if (qLen > maxQ) maxQ = qLen; if (qLen < minQ) minQ = qLen; if (qLen < 10) shortQ++;
+    q.opts.forEach(o => {
+      const oLen = o.length; totalWordsO += o.split(/\s+/).filter(Boolean).length;
+      if (oLen > maxO) maxO = oLen; if (oLen < minO) minO = oLen; if (oLen < 5) shortO++;
+    });
+    const t = q.q.toLowerCase().trim();
+    if (qTexts.has(t)) dupSet.add(t); else qTexts.set(t, idx);
+  });
+  const avgOpts = totalOpts ? (totalOpts / questions.length).toFixed(1) : '0';
+  const avgQ = Math.round(questions.reduce((acc, q) => acc + q.q.length, 0) / questions.length) || 0;
+  const avgWordsQ = Math.round(totalWordsQ / questions.length) || 0;
+  const avgWordsO = totalOpts ? Math.round(totalWordsO / totalOpts) : 0;
+  const dupCount = dupSet.size; const dupList = Array.from(dupSet).slice(0, 5);
+  let html = '';
+  html += `<div class="stat-section"><h3>Общие показатели</h3><div class="stats-grid">
+    <div class="stat-item"><div class="val">${questions.length}</div><div class="lbl">Вопросов</div></div>
+    <div class="stat-item"><div class="val">${totalOpts}</div><div class="lbl">Всего вариантов</div></div>
+    <div class="stat-item"><div class="val">${avgOpts}</div><div class="lbl">Ср. вариантов</div></div>
+    <div class="stat-item"><div class="val">${avgQ}</div><div class="lbl">Ср. симв. в вопросе</div></div>
+    <div class="stat-item"><div class="val">${avgWordsQ}</div><div class="lbl">Ср. слов в вопросе</div></div>
+    <div class="stat-item"><div class="val">${avgWordsO}</div><div class="lbl">Ср. слов в варианте</div></div>
+    <div class="stat-item"><div class="val">${minQ === Infinity ? '—' : minQ + '-' + maxQ}</div><div class="lbl">Симв. в вопросе</div></div>
+    <div class="stat-item"><div class="val">${minO === Infinity ? '—' : minO + '-' + maxO}</div><div class="lbl">Симв. в варианте</div></div>
+  </div></div>`;
+  html += `<div class="stat-section"><h3>Распределение правильных (+)</h3><div class="stats-grid">`;
+  Object.keys(counts).sort((a,b)=>a-b).forEach(c => { html += `<div class="stat-item ${c == 1 ? 'good' : ''}"><div class="val">${counts[c]}</div><div class="lbl">С ${c} (+)</div></div>`; });
+  if (twoPlus > 0) html += `<div class="stat-item"><div class="val">${twoPlus}</div><div class="lbl">Ровно 2 (+)</div></div>`;
+  if (threePlus > 0) html += `<div class="stat-item"><div class="val">${threePlus}</div><div class="lbl">3+ (+)</div></div>`;
+  html += `</div>`;
+  const maxCount = Math.max(...Object.values(counts), 1);
+  html += `<div style="margin-top:12px;">`;
+  Object.keys(counts).sort((a,b)=>a-b).forEach(c => {
+    const pct = (counts[c] / maxCount) * 100;
+    html += `<div class="stat-bar-row"><div class="stat-bar-label">${c} (+)</div><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%;"></div></div><div class="stat-bar-val">${counts[c]}</div></div>`;
+  });
+  html += `</div></div>`;
+  html += `<div class="stat-section"><h3>Ошибки и предупреждения</h3><div class="stats-grid">
+    <div class="stat-item ${noCorrect > 0 ? 'bad' : 'good'}"><div class="val">${noCorrect}</div><div class="lbl">Без (+)</div></div>
+    <div class="stat-item ${noMinus > 0 ? 'bad' : 'good'}"><div class="val">${noMinus}</div><div class="lbl">Без (−)</div></div>
+    <div class="stat-item ${fewOpts > 0 ? 'bad' : 'good'}"><div class="val">${fewOpts}</div><div class="lbl">&lt; 2 вариантов</div></div>
+  </div></div>`;
+  html += `<div class="stat-section"><h3>Анализ текста</h3><div class="stats-grid">
+    <div class="stat-item ${shortQ > 0 ? 'bad' : 'good'}"><div class="val">${shortQ}</div><div class="lbl">Коротких вопросов</div></div>
+    <div class="stat-item ${shortO > 0 ? 'bad' : 'good'}"><div class="val">${shortO}</div><div class="lbl">Коротких вариантов</div></div>
+    <div class="stat-item ${dupCount > 0 ? 'bad' : 'good'}"><div class="val">${dupCount}</div><div class="lbl">Дубликатов вопросов</div></div>
+  </div>${dupCount > 0 ? `<div style="margin-top:8px; font-size:12px; color:var(--bad);"><b>Примеры:</b> ${dupList.map(d => `«${esc(d.slice(0, 40))}...»`).join(', ')}${dupCount > 5 ? ` и ещё ${dupCount - 5}` : ''}</div>` : ''}</div>`;
+  const buttons = [
+    { text: 'Скачать JSON', class: 'btn-dark', onClick: () => {
+      const json = JSON.stringify({ stats: { total: questions.length, counts, noCorrect, noMinus, fewOpts, duplicates: dupCount }, questions }, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'stats.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }},
+    { text: 'Скачать CSV', class: 'btn-dark', onClick: () => {
+      function csvEscape(s) { return '"' + String(s).replace(/"/g, '""').replace(/\r?\n/g, '\\n') + '"'; }
+      let csv = 'Вопрос,Вариантов,Правильных\n';
+      questions.forEach(q => { csv += `${csvEscape(q.q)},${q.opts.length},${q.correctCount}\n`; });
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'stats.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    }},
+    { text: 'Закрыть', class: 'btn-accent', value: true }
+  ];
+  openModal({ title: 'Статистика RAW', bodyHTML: html, buttons, bodyStyle: 'max-height: 60vh; overflow-y: auto; padding-right: 8px;' });
+}
+
+function renderFormEditor(containerEl, questions, onSave) {
+  containerEl.innerHTML = '';
+  if (!questions.length) containerEl.innerHTML = '<div class="hint">Вопросов пока нет. Нажмите "Добавить вопрос".</div>';
+  questions.forEach((q, qi) => {
+    const card = document.createElement('div');
+    card.className = 'form-q-card'; card.dataset.qi = qi;
+    let optsHtml = '';
+    q.opts.forEach((opt, oi) => {
+      const isCorrect = q.correctSet.includes(oi);
+      optsHtml += `<div class="form-opt-row" data-oi="${oi}">
+        <input type="checkbox" ${isCorrect ? 'checked' : ''} data-correct="1">
+        <input type="text" class="setting-input" value="${esc(opt)}" data-opt-text="1">
+        <button type="button" class="form-opt-del" data-del-opt="1">${ICONS.cross}</button>
+      </div>`;
+    });
+    card.innerHTML = `
+      <button type="button" class="form-q-del" data-del-q="1">${ICONS.cross}</button>
+      <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Вопрос ${qi+1}</div>
+      <input type="text" class="setting-input" value="${esc(q.q)}" data-q-text="1" placeholder="Текст вопроса">
+      <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">Варианты (галочка = правильный)</div>
+      <div class="form-opts">${optsHtml}</div>
+      <button type="button" class="btn btn-dark" style="margin-top:8px; padding:4px 10px; font-size:12px;" data-add-opt="1">+ Добавить вариант</button>`;
+    card.querySelector('[data-del-q]').addEventListener('click', () => { questions.splice(qi, 1); renderFormEditor(containerEl, questions, onSave); });
+    card.querySelector('[data-add-opt]').addEventListener('click', () => { q.opts.push(''); renderFormEditor(containerEl, questions, onSave); });
+    card.querySelector('[data-q-text]').addEventListener('input', (e) => { q.q = e.target.value; });
+    card.querySelectorAll('.form-opt-row').forEach(row => {
+      const oi = Number(row.dataset.oi);
+      row.querySelector('[data-opt-text]').addEventListener('input', (e) => { q.opts[oi] = e.target.value; });
+      row.querySelector('[data-correct]').addEventListener('change', (e) => {
+        if (e.target.checked) { if (!q.correctSet.includes(oi)) q.correctSet.push(oi); }
+        else q.correctSet = q.correctSet.filter(x => x !== oi);
+        q.correct = q.correctSet.length ? q.correctSet[0] : -1;
+        q.correctCount = q.correctSet.length;
+      });
+      row.querySelector('[data-del-opt]').addEventListener('click', () => {
+        q.opts.splice(oi, 1);
+        q.correctSet = q.correctSet.filter(x => x !== oi).map(x => x > oi ? x - 1 : x);
+        q.correct = q.correctSet.length ? q.correctSet[0] : -1;
+        q.correctCount = q.correctSet.length;
+        renderFormEditor(containerEl, questions, onSave);
+      });
+    });
+    containerEl.appendChild(card);
+  });
+  const addQBtn = document.createElement('button');
+  addQBtn.className = 'btn btn-dark'; addQBtn.style.width = '100%'; addQBtn.textContent = '+ Добавить вопрос';
+  addQBtn.addEventListener('click', () => { questions.push({ q: '', opts: ['', ''], correctSet: [0], correct: 0, correctCount: 1 }); renderFormEditor(containerEl, questions, onSave); });
+  containerEl.appendChild(addQBtn);
+}
+
+function buildRawFromQuestions(questions) {
+  return questions.map(q => {
+    let lines = [q.q.trim()];
+    q.opts.forEach((opt, i) => { lines.push((q.correctSet.includes(i) ? '+' : '−') + ' ' + opt.trim()); });
+    return lines.join('\n');
+  }).join('\n\n');
+}
+
+/* ============================================================
+   SHARDING CORE (исправлено: вариант A + защита от общих testIds)
+   ============================================================ */
+let chainLock = Promise.resolve();
+function queueSaveChain() {
+  const next = chainLock.then(() => saveChain(), () => saveChain());
+  chainLock = next.catch(() => {});
+  return next;
+}
+
+function rebuildManifestFromDB() {
+  if (!DB) return;
+  MANIFEST = MANIFEST || {};
+  MANIFEST.dataRepos = MANIFEST.dataRepos || [];
+  MANIFEST.groups = MANIFEST.groups || {};
+  MANIFEST.activeGroup = MANIFEST.activeGroup || {};
+  for (const r of DB.repos || []) {
+    if (!MANIFEST.groups[r.repo]) MANIFEST.groups[r.repo] = [];
+    for (const g of r.groups || []) {
+      if (!MANIFEST.groups[r.repo].includes(g)) MANIFEST.groups[r.repo].push(g);
+    }
+    if (!MANIFEST.dataRepos.find(x => x.repo === r.repo)) {
+      MANIFEST.dataRepos.push({ repo: r.repo, bytes: 0, files: 0 });
+    }
+  }
+}
+
+// Счётчик ссылок на тест во всём дереве — защита от удаления общих тестов
+function countTestRefs(tid) {
+  let n = 0;
+  for (const u of DB.universities || [])
+    for (const f of u.faculties || [])
+      for (const c of f.courses || [])
+        for (const s of c.subjects || [])
+          if ((s.testIds || []).includes(tid)) n++;
+  return n;
+}
+
+async function loadChain(){
+  CHAIN = [];
+  const first = await ghGetFile(cfg.siteRepo, 'XDataBase.json');
+  if (!first.content) throw new Error('XDataBase.json не найден');
+  let firstData;
+  try { firstData = JSON.parse(first.content); }
+  catch(e){ throw new Error('XDataBase.json повреждён: ' + e.message); }
+  CHAIN.push({ repo: cfg.siteRepo, file: 'XDataBase.json', sha: first.sha, data: firstData });
+
+  let next = firstData.next; let guard = 0;
+  while (next && next.repo && next.file && guard++ < 100){
+    let r;
+    try { r = await ghGetFile(next.repo, next.file); }
+    catch(e){ console.warn('Chain file недоступен:', next.file, e.message); break; }
+    if (!r.content) break;
+    let d;
+    try { d = JSON.parse(r.content); }
+    catch(e){ console.warn('Chain file повреждён:', next.file, e.message); break; }
+    CHAIN.push({ repo: next.repo, file: next.file, sha: r.sha, data: d });
+    next = d.next;
+  }
+  DB = mergeChain(CHAIN);
+  rebuildManifestFromDB();
+
+  // Восстанавливаем activeGroup из реальных groups, если localStorage потерян
+  for (const repo of Object.keys(MANIFEST.groups || {})) {
+    const files = MANIFEST.groups[repo] || [];
+    if (!MANIFEST.activeGroup[repo] && files.length) {
+      MANIFEST.activeGroup[repo] = files[files.length - 1];
+    }
+  }
+
+  // Очистка тестов-призраков
+  let cleaned = false;
+  for (const u of DB.universities) {
+    for (const f of u.faculties || []) {
+      for (const c of f.courses || []) {
+        for (const s of c.subjects || []) {
+          if (Array.isArray(s.testIds)) {
+            const initialLen = s.testIds.length;
+            s.testIds = s.testIds.filter(tid => DB.tests[tid]);
+            if (s.testIds.length !== initialLen) cleaned = true;
+          }
+        }
+      }
+    }
+  }
+  if (cleaned) { console.log('Очищены тесты-призраки'); await queueSaveChain(); }
+  await saveManifest();
+  return DB;
+}
+
+function mergeChain(chain){
+  const out = { siteTitle:'Тесты', universities: [], repos: [], tests: {}, chainRepo: null };
+  for (const c of chain){
+    const d = c.data;
+    if (d.siteTitle) out.siteTitle = d.siteTitle;
+    if (d.chainRepo) out.chainRepo = d.chainRepo;
+    if (Array.isArray(d.universities)) out.universities = mergeUniversities(out.universities, d.universities);
+    if (Array.isArray(d.repos)) out.repos = out.repos.concat(d.repos);
+    if (d.tests) Object.assign(out.tests, d.tests);
+  }
+  return out;
+}
+
+function mergeUniversities(base, delta){
+  const res = JSON.parse(JSON.stringify(base || []));
+  for (const u of delta || []){
+    let ub = res.find(x => x.name === u.name);
+    if (!ub){ ub = { name: u.name, faculties: [] }; res.push(ub); }
+    for (const f of u.faculties || []){
+      ub.faculties = ub.faculties || [];
+      let fb = ub.faculties.find(x => x.name === f.name);
+      if (!fb){ fb = { name: f.name, courses: [] }; ub.faculties.push(fb); }
+      for (const co of f.courses || []){
+        fb.courses = fb.courses || [];
+        let cb = fb.courses.find(x => x.name === co.name);
+        if (!cb){ cb = { name: co.name, subjects: [] }; fb.courses.push(cb); }
+        for (const s of co.subjects || []){
+          cb.subjects = cb.subjects || [];
+          let sb = cb.subjects.find(x => x.name === s.name);
+          if (!sb){ sb = { name: s.name, testIds: [] }; cb.subjects.push(sb); }
+          for (const t of s.testIds || []) if (!sb.testIds.includes(t)) sb.testIds.push(t);
+        }
+      }
+    }
+  }
+  return res;
+}
+
+async function saveChain(){
+  if (!DB) throw new Error('DB не загружена');
+  const first = CHAIN[0];
+  const firstRepo = cfg.siteRepo;
+  const firstData = { siteTitle: DB.siteTitle, universities: DB.universities, repos: DB.repos, tests: DB.tests };
+  let firstStr = JSON.stringify(firstData, null, 2);
+  if (bytesOf(firstStr) <= LIMIT_FILE){
+    firstData.next = null;
+    firstStr = JSON.stringify(firstData, null, 2);
+    await ghPutFile(firstRepo, 'XDataBase.json', firstStr, first.sha, 'update XDataBase.json');
+    CHAIN = [{ repo: firstRepo, file: 'XDataBase.json', sha: null, data: firstData }];
+    return;
+  }
+  let chainRepo = DB.chainRepo;
+  if (!chainRepo){ const r = await createRepo(randHex(10)); chainRepo = r.full_name; DB.chainRepo = chainRepo; }
+  const nextFile = randHex(10) + '.json';
+  const firstSmall = { siteTitle: DB.siteTitle, universities: DB.universities, repos: [], tests: {}, chainRepo, next: { repo: chainRepo, file: nextFile } };
+  let firstSmallStr = JSON.stringify(firstSmall, null, 2);
+  let restUniversities = [];
+  if (bytesOf(firstSmallStr) > LIMIT_FILE){
+    const unis = DB.universities; const inFirst = []; let rest = [];
+    for (let i = 0; i < unis.length; i++){
+      const candidate = { siteTitle: DB.siteTitle, universities: inFirst.concat([unis[i]]), repos: [], tests: {}, chainRepo, next: firstSmall.next };
+      if (bytesOf(JSON.stringify(candidate, null, 2)) > LIMIT_FILE && inFirst.length > 0){ rest = unis.slice(i); break; }
+      inFirst.push(unis[i]);
+    }
+    firstSmall.universities = inFirst; restUniversities = rest;
+  }
+  firstSmallStr = JSON.stringify(firstSmall, null, 2);
+  await ghPutFile(firstRepo, 'XDataBase.json', firstSmallStr, first.sha, 'update XDataBase.json');
+  await writeChainData(chainRepo, nextFile, { universities: restUniversities, repos: DB.repos, tests: DB.tests });
+}
+
+async function writeChainData(chainRepo, startFile, data, depth=0){
+  if (depth > 100) throw new Error('writeChainData: превышена глубина цепочки (>100)');
+  const unis = data.universities || [], repos = data.repos || [], tests = data.tests || {};
+  const allKeys = Object.keys(tests);
+  const candidate = { universities: unis, repos, tests, next: null };
+  if (bytesOf(JSON.stringify(candidate, null, 2)) <= LIMIT_FILE){
+    await ghPutFile(chainRepo, startFile, JSON.stringify(candidate, null, 2), null, 'write chain file');
+    return;
+  }
+  const keysInFile = [], testsInFile = {};
+  let currentSize = bytesOf(JSON.stringify({ universities: unis, repos, tests: {}, next: null }, null, 2));
+  for (const k of allKeys){
+    const testSize = bytesOf(JSON.stringify({ [k]: tests[k] }, null, 2));
+    if (currentSize + testSize > LIMIT_FILE && keysInFile.length > 0) break;
+    keysInFile.push(k); testsInFile[k] = tests[k]; currentSize += testSize;
+  }
+  const restTests = {};
+  for (const k of allKeys) if (!keysInFile.includes(k)) restTests[k] = tests[k];
+  const fileData = { universities: unis, repos, tests: testsInFile, next: null };
+  if (Object.keys(restTests).length > 0){
+    const nextFile = randHex(10) + '.json';
+    fileData.next = { repo: chainRepo, file: nextFile };
+    await ghPutFile(chainRepo, startFile, JSON.stringify(fileData, null, 2), null, 'write chain file');
+    await writeChainData(chainRepo, nextFile, { repos: [], tests: restTests }, depth + 1);
+  } else {
+    await ghPutFile(chainRepo, startFile, JSON.stringify(fileData, null, 2), null, 'write chain file');
+  }
+}
+
+async function ensureDataRepo(){
+  let repos = MANIFEST.dataRepos || [];
+  if (!repos.length){
+    const r = await createRepo(randHex(10));
+    const entry = { repo: r.full_name, bytes: 0, files: 0 };
+    repos.push(entry); MANIFEST.dataRepos = repos; MANIFEST.activeDataRepo = entry.repo;
+    await saveManifest(); return entry.repo;
+  }
+  const active = repos.find(r => r.repo === MANIFEST.activeDataRepo) || repos[repos.length - 1];
+  if (active.bytes >= LIMIT_REPO){
+    const r = await createRepo(randHex(10));
+    const entry = { repo: r.full_name, bytes: 0, files: 0 };
+    repos.push(entry); MANIFEST.activeDataRepo = entry.repo;
+    await saveManifest(); return entry.repo;
+  }
+  return active.repo;
+}
+
+async function ensureGroup(repo){
+  MANIFEST.groups = MANIFEST.groups || {};
+  MANIFEST.activeGroup = MANIFEST.activeGroup || {};
+  let groupFile = MANIFEST.activeGroup[repo];
+  if (!groupFile){
+    groupFile = randHex(10) + '.json';
+    MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
+    MANIFEST.groups[repo].push(groupFile);
+    MANIFEST.activeGroup[repo] = groupFile;
+    await ghPutFile(repo, groupFile, JSON.stringify([], null, 2), null, 'create group');
+    return { repo, file: groupFile, entries: [] };
+  }
+  let g;
+  try { g = await ghGetFile(repo, groupFile); }
+  catch(e){ throw new Error(`Не удалось прочитать group ${groupFile}: ${e.message}`); }
+  let entries = [];
+  if (g.content) {
+    try { entries = JSON.parse(g.content); }
+    catch(e){ console.warn('Group повреждён, пересоздаём:', groupFile); entries = []; }
+  }
+  return { repo, file: groupFile, entries, sha: g.sha };
+}
+
+function splitTestIfNeeded(test){
+  const base = randHex(12);
+  const full = JSON.stringify(test, null, 2);
+  if (bytesOf(full) <= LIMIT_FILE) return { parts: null, files: [{ name: base + '.json', content: full }] };
+  const questions = test.questions || [];
+  const partFiles = [], parts = [];
+  let current = [], currentSize = 0;
+  const headerSize = bytesOf(JSON.stringify({ id: test.id, title: test.title, partIndex: 1, totalParts: 1, questions: [] }, null, 2));
+  let partIndex = 1;
+  for (let i = 0; i < questions.length; i++){
+    const qSize = bytesOf(JSON.stringify(questions[i], null, 2)) + 2;
+    if (qSize + headerSize > LIMIT_FILE) throw new Error(`Вопрос ${i+1} слишком большой (>${Math.round(LIMIT_FILE/1024)} КБ).`);
+    if (currentSize + qSize + headerSize > LIMIT_FILE && current.length > 0){
+      const partName = base + 'p' + partIndex + '.json';
+      partFiles.push({ name: partName, content: JSON.stringify({ id: test.id, title: test.title, partIndex, totalParts: 0, questions: current }, null, 2) });
+      parts.push(partName); current = []; currentSize = 0; partIndex++;
+    }
+    current.push(questions[i]); currentSize += qSize;
+  }
+  if (current.length > 0){
+    const partName = base + 'p' + partIndex + '.json';
+    partFiles.push({ name: partName, content: JSON.stringify({ id: test.id, title: test.title, partIndex, totalParts: 0, questions: current }, null, 2) });
+    parts.push(partName);
+  }
+  for (const f of partFiles){ const d = JSON.parse(f.content); d.totalParts = partFiles.length; f.content = JSON.stringify(d, null, 2); }
+  if (parts.length === 1) return { parts: null, files: [{ name: parts[0], content: partFiles[0].content }] };
+  return { parts, files: partFiles };
+}
+
+async function saveTest(test){
+  const questions = test.questions || parseRawSmart(cleanRaw(test.raw));
+  const record = { id: test.id, title: test.title, raw: test.raw, questions };
+  const { parts, files } = splitTestIfNeeded(record);
+  const repo = await ensureDataRepo();
+  const group = await ensureGroup(repo);
+  const errors = [];
+  for (const f of files){
+    try {
+      await ghPutFile(repo, f.name, f.content, null, 'save test');
+      const entry = MANIFEST.dataRepos.find(r => r.repo === repo);
+      if (entry){ entry.bytes += bytesOf(f.content); entry.files++; }
+    } catch(e){ console.warn('save file failed', f.name, e); errors.push(f.name + ': ' + e.message); }
+  }
+  const metaEntry = { id: test.id, title: test.title, file: parts ? parts[0] : files[0].name, parts: parts, questionCount: questions.length, bytes: files.reduce((a, f) => a + bytesOf(f.content), 0), updatedAt: Date.now() };
+  const existingIdx = group.entries.findIndex(e => e.id === test.id);
+  if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
+  let groupStr = JSON.stringify(group.entries, null, 2);
+  if (bytesOf(groupStr) > LIMIT_FILE){
+    const newGroupFile = randHex(10) + '.json';
+    MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
+    MANIFEST.groups[repo].push(newGroupFile);
+    MANIFEST.activeGroup[repo] = newGroupFile;
+    await ghPutFile(repo, newGroupFile, JSON.stringify([metaEntry], null, 2), null, 'create group');
+    const oldEntries = group.entries.filter(e => e.id !== test.id);
+    await ghPutFile(repo, group.file, JSON.stringify(oldEntries, null, 2), group.sha, 'update group');
+  } else {
+    await ghPutFile(repo, group.file, groupStr, group.sha, 'update group');
+  }
+  DB.tests[test.id] = { repo, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
+  if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
+  const repoObj = DB.repos.find(r => r.repo === repo);
+  if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
+  testCache.delete(test.id);
+  await saveManifest();
+  if (errors.length) console.warn('Ошибки сохранения файлов:', errors);
+  return metaEntry;
+}
+
+async function loadTest(id){
+  if (testCache.has(id)) return testCache.get(id);
+  const meta = DB.tests[id];
+  if (!meta) throw new Error('Тест не найден');
+  let result;
+  if (!meta.parts){
+    const f = await ghGetFile(meta.repo, meta.file);
+    if (!f.content) throw new Error('Файл теста не найден: ' + meta.file);
+    try { result = JSON.parse(f.content); }
+    catch(e){ throw new Error('Файл теста повреждён: ' + meta.file); }
+  } else {
+    const parts = [];
+    for (const p of meta.parts){
+      const f = await ghGetFile(meta.repo, p);
+      if (!f.content) throw new Error('Часть не найдена: ' + p);
+      try { parts.push(JSON.parse(f.content)); }
+      catch(e){ throw new Error('Часть повреждена: ' + p); }
+    }
+    result = { id: id, title: parts[0].title, questions: [], raw: [] };
+    for (const p of parts){ result.questions.push(...(p.questions || [])); if (p.raw) result.raw.push(...p.raw); }
+  }
+  testCache.set(id, result);
+  return result;
+}
+
+// ИСПРАВЛЕНО: защита от удаления теста, на который есть другие ссылки
+async function deleteTestById(id, { force = false } = {}){
+  const meta = DB.tests[id];
+  if (!meta) return;
+  if (!force) {
+    const refs = countTestRefs(id);
+    if (refs > 1) {
+      console.warn(`Тест ${id} используется в ${refs} местах — удаление файла отменено.`);
+      // Только отвязываем от дерева (это делает вызывающий код), файл оставляем
+      delete DB.tests[id];
+      testCache.delete(id);
+      await saveManifest();
+      return;
+    }
+  }
+  const errors = [];
+  const filesToDelete = meta.parts ? meta.parts.slice() : [meta.file];
+
+  for (const f of filesToDelete){
+    try {
+      await ghDeleteFile(meta.repo, f, null);
+    } catch(e){
+      console.error('Не удалось удалить файл', f, e);
+      errors.push(f + ': ' + e.message);
+    }
+  }
+
+  let groupFiles = (MANIFEST.groups && MANIFEST.groups[meta.repo]) || [];
+  if (!groupFiles.length){
+    const repoEntry = (DB.repos || []).find(r => r.repo === meta.repo);
+    if (repoEntry && Array.isArray(repoEntry.groups)) groupFiles = repoEntry.groups.slice();
+  }
+
+  for (const gf of groupFiles){
+    try {
+      const r = await ghGetFile(meta.repo, gf);
+      if (!r.content) continue;
+      const entries = JSON.parse(r.content);
+      const filtered = entries.filter(e => e.id !== id);
+
+      if (filtered.length !== entries.length) {
+        if (filtered.length === 0) {
+          await ghDeleteFile(meta.repo, gf, r.sha);
+          if (MANIFEST.groups[meta.repo]) MANIFEST.groups[meta.repo] = MANIFEST.groups[meta.repo].filter(x => x !== gf);
+          const repoObj = DB.repos.find(r => r.repo === meta.repo);
+          if (repoObj) repoObj.groups = repoObj.groups.filter(x => x !== gf);
+        } else {
+          await ghPutFile(meta.repo, gf, JSON.stringify(filtered, null, 2), r.sha, 'remove from group');
+        }
+      }
+    } catch(e){
+      console.warn('Ошибка обновления группы', gf, e);
+      errors.push('group ' + gf + ': ' + e.message);
+    }
+  }
+
+  for (const u of DB.universities) {
+    for (const f of u.faculties || []) {
+      for (const c of f.courses || []) {
+        for (const s of c.subjects || []) {
+          if (s.testIds) s.testIds = s.testIds.filter(tid => tid !== id);
+        }
+      }
+    }
+  }
+
+  delete DB.tests[id];
+  testCache.delete(id);
+  await saveManifest();
+  await queueSaveChain();
+
+  if (errors.length > 0) {
+    await uiAlert('Внимание', 'Тест удалён из базы, но возникли ошибки при удалении файлов на GitHub:\n\n' + errors.join('\n'));
+  }
+}
+
+function saveManifest(){ localStorage.setItem(MANIFEST_KEY, JSON.stringify(MANIFEST)); return Promise.resolve(); }
+function loadManifestFromStorage(){
+  try { const raw = localStorage.getItem(MANIFEST_KEY); MANIFEST = raw ? JSON.parse(raw) : null; } catch(e){ MANIFEST = null; }
+}
+
+/* ============================================================
+   STORAGE MODAL
+   ============================================================ */
+function fmtBytes(b) {
+  if (!b || b < 1024) return (b || 0) + ' Б';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' КБ';
+  if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(2) + ' МБ';
+  return (b / 1024 / 1024 / 1024).toFixed(2) + ' ГБ';
+}
+
+async function showStorageModal() {
+  if (!DB) return uiAlert('Ошибка', 'Сначала подключитесь к GitHub.');
+  showLoading('Подсчет данных...');
+
+  let uniCount = 0, facCount = 0, courseCount = 0, subjCount = 0, testCount = 0, totalTestBytes = 0;
+  for (const u of DB.universities) {
+    uniCount++;
+    for (const f of u.faculties || []) {
+      facCount++;
+      for (const c of f.courses || []) {
+        courseCount++;
+        for (const s of c.subjects || []) {
+          subjCount++;
+          testCount += (s.testIds || []).length;
+        }
+      }
+    }
+  }
+  for (const tid of Object.keys(DB.tests)) {
+    totalTestBytes += DB.tests[tid].bytes || 0;
+  }
+
+  const dbMemory = bytesOf(JSON.stringify(DB));
+  const manifestMemory = localStorage.getItem(MANIFEST_KEY) ? localStorage.getItem(MANIFEST_KEY).length : 0;
+
+  let html = `
+    <div class="mem-grid">
+      <div class="mem-item"><div class="val">${uniCount}</div><div class="lbl">Вузов</div></div>
+      <div class="mem-item"><div class="val">${facCount}</div><div class="lbl">Факультетов</div></div>
+      <div class="mem-item"><div class="val">${courseCount}</div><div class="lbl">Курсов</div></div>
+      <div class="mem-item"><div class="val">${subjCount}</div><div class="lbl">Предметов</div></div>
+      <div class="mem-item"><div class="val">${testCount}</div><div class="lbl">Тестов</div></div>
+      <div class="mem-item"><div class="val">${fmtBytes(totalTestBytes)}</div><div class="lbl">Вес тестов</div></div>
+      <div class="mem-item"><div class="val">${fmtBytes(dbMemory)}</div><div class="lbl">DB в памяти</div></div>
+      <div class="mem-item"><div class="val">${fmtBytes(manifestMemory)}</div><div class="lbl">MANIFEST (localStorage)</div></div>
+    </div>
+    <div style="font-size:14px; font-weight:600; color:var(--white); margin: 16px 0 8px;">Репозитории</div>
+  `;
+
+  const allRepos = [];
+  if (DB.repos && DB.repos.length > 0) {
+    for (const r of DB.repos) {
+      const repoInfo = (MANIFEST.dataRepos || []).find(x => x.repo === r.repo);
+      allRepos.push({
+        name: r.repo,
+        type: 'Data (Шард)',
+        files: repoInfo?.files || 0,
+        bytes: repoInfo?.bytes || 0,
+        maxBytes: LIMIT_REPO,
+        groups: (r.groups || []).length
+      });
+    }
+  }
+  if (DB.chainRepo) {
+    allRepos.push({
+      name: DB.chainRepo,
+      type: 'Chain (Цепочка)',
+      files: MANIFEST.chainFiles || 0,
+      bytes: 0,
+      maxBytes: LIMIT_REPO,
+      groups: 0
+    });
+  }
+
+  if (allRepos.length === 0) {
+    html += '<div class="hint" style="text-align:center;">Репозитории появятся после создания первого теста.</div>';
+  } else {
+    for (const r of allRepos) {
+      const pct = r.bytes ? (r.bytes / r.maxBytes * 100) : 0;
+      let barClass = '';
+      if (pct >= 90) barClass = 'bad';
+      else if (pct >= 70) barClass = 'warn';
+      // Экранируем имя репо в href
+      const safeName = esc(r.name);
+      html += `
+        <div class="repo-row">
+          <div class="repo-row-head">
+            <div>
+              <div class="repo-name"><a href="https://github.com/${encodeURIComponent(r.name)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${safeName}</a></div>
+              <div class="repo-meta">${r.type} · ${r.files} файлов ${r.groups ? '· ' + r.groups + ' индексов' : ''}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="repo-name" style="font-size:14px;">${fmtBytes(r.bytes)}</div>
+              <div class="repo-meta">${pct.toFixed(1)}% от ${fmtBytes(r.maxBytes)}</div>
+            </div>
+          </div>
+          <div class="repo-bar-bg"><div class="repo-bar-fill ${barClass}" style="width:${Math.min(pct, 100)}%;"></div></div>
+        </div>
+      `;
+    }
+  }
+
+  hideLoading();
+  openModal({
+    title: 'Хранилище и память',
+    bodyHTML: html,
+    bodyStyle: 'max-height: 70vh; overflow-y: auto; padding-right: 8px;',
+    buttons: [
+      { text: 'Проверка целостности', class: 'btn-dark', onClick: async () => { await checkIntegrity(); }},
+      { text: 'Обновить размеры', class: 'btn-accent', onClick: async () => { await refreshRepoSizes(); }},
+      { text: 'Закрыть', class: 'btn-dark', value: true }
+    ]
+  });
+}
+
+async function refreshRepoSizes() {
+  if (!MANIFEST || !MANIFEST.dataRepos) return;
+  showLoading('Запрос размеров у GitHub...');
+  try {
+    for (const r of MANIFEST.dataRepos) {
+      try {
+        const res = await ghFetch(`https://api.github.com/repos/${r.repo}`);
+        if (res.ok) {
+          const data = await res.json();
+          r.bytes = (data.size || 0) * 1024;
+        }
+      } catch(e) { console.warn('Не удалось обновить размер', r.repo, e); }
+    }
+    await saveManifest();
+  } catch(e) {
+    await uiAlert('Ошибка', e.message);
+  } finally {
+    hideLoading();
+    showStorageModal();
+  }
+}
+
+async function checkIntegrity() {
+  if (!DB || !MANIFEST) return;
+  showLoading('Проверка целостности базы...');
+
+  const errors = [];
+  const testIdsInBase = new Set(Object.keys(DB.tests));
+  const testIdsInTree = new Set();
+
+  for (const u of DB.universities) {
+    for (const f of u.faculties || []) {
+      for (const c of f.courses || []) {
+        for (const s of c.subjects || []) {
+          for (const tid of s.testIds || []) {
+            testIdsInTree.add(tid);
+            if (!testIdsInBase.has(tid)) {
+              errors.push(`В дереве есть ID ${tid}, но нет самого теста в базе (Предмет: ${s.name}).`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (const tid of Object.keys(DB.tests)) {
+    const m = DB.tests[tid];
+    if (!testIdsInTree.has(tid)) {
+      errors.push(`Тест «${m.title}» (${tid}) есть в базе, но не привязан ни к одному предмету.`);
+    }
+  }
+
+  for (const repoObj of (DB.repos || [])) {
+    for (const gf of (repoObj.groups || [])) {
+      try {
+        const r = await ghGetFile(repoObj.repo, gf);
+        if (!r.content) { errors.push(`Индекс группы ${gf} не найден в репо ${repoObj.repo}.`); continue; }
+        const entries = JSON.parse(r.content);
+        for (const entry of entries) {
+          if (!testIdsInBase.has(entry.id)) {
+            errors.push(`В индексе ${gf} (репо ${repoObj.repo}) есть «мертвая» запись о тесте ${entry.id}.`);
+          }
+        }
+      } catch(e) { errors.push(`Ошибка чтения группы ${gf}: ${e.message}`); }
+    }
+  }
+
+  hideLoading();
+
+  if (errors.length === 0) {
+    await uiAlert('Проверка целостности', 'База в порядке! Все тесты на месте, файлы и индексы синхронизированы.');
+  } else {
+    let text = `Найдено проблем: ${errors.length}\n\n` + errors.slice(0, 15).join('\n');
+    if (errors.length > 15) text += `\n... и ещё ${errors.length - 15}`;
+    text += '\n\nРекомендуется нажать «Обновить данные» для синхронизации.';
+    await uiAlert('Найдены ошибки', text);
+  }
+}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+const modalStack = [];
+function openModal({ title, bodyHTML, buttons, bodyStyle = '' }) {
+  return new Promise(resolve => {
+    const ov = $('uiModal');
+    $('uiModalTitle').textContent = title;
+    $('uiModalBody').innerHTML = bodyHTML;
+    $('uiModalBody').style.cssText = bodyStyle;
+    const actionsEl = $('uiModalActions'); actionsEl.innerHTML = '';
+    const entry = { resolve, closed: false };
+    modalStack.push(entry);
+    function doClose(result) {
+      if (entry.closed) return;
+      entry.closed = true;
+      const idx = modalStack.lastIndexOf(entry);
+      if (idx !== -1) modalStack.splice(idx, 1);
+      if (!modalStack.length) ov.classList.remove('show');
+      resolve(result);
+    }
+    entry.doClose = doClose;
+    buttons.forEach(btnInfo => {
+      const btn = document.createElement('button');
+      btn.className = 'btn ' + (btnInfo.class || 'btn-dark');
+      btn.innerHTML = btnInfo.text;
+      btn.addEventListener('click', async () => {
+        if (btnInfo.onClick) {
+          btn.disabled = true; let result;
+          try { result = await btnInfo.onClick(); } catch (e) { console.error(e); result = false; }
+          finally { btn.disabled = false; }
+          if (result === false) return;
+          doClose(result === undefined ? true : result);
+        } else doClose(btnInfo.value);
+      });
+      actionsEl.appendChild(btn);
+    });
+    ov.classList.add('show');
+  });
+}
+function closeTopModal(result){ const top = modalStack[modalStack.length - 1]; if (top) top.doClose(result); }
+function uiConfirm(title, text, okText='Да', danger=false){
+  return openModal({ title, bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.4; white-space:pre-line;">${esc(text)}</div>`, buttons: [{ text:'Отмена', class:'btn-dark', value:false }, { text:okText, class: danger?'btn-danger':'btn-accent', value:true }] });
+}
+function uiAlert(title, text){
+  return openModal({ title, bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.4; white-space:pre-line;">${esc(text)}</div>`, buttons: [{ text:'OK', class:'btn-accent', value:true }] });
+}
+
+/* ============================================================
+   SELECTS + TREE
+   ============================================================ */
+const selUniversity = $('selUniversity'), selFaculty = $('selFaculty'), selCourse = $('selCourse'), selSubject = $('selSubject');
+
+function fillSelect(sel, items, placeholder){ sel.innerHTML = `<option value="">${placeholder}</option>` + items.map((item, i) => `<option value="${i}">${esc(item.name)}</option>`).join(''); }
+
+function refreshSelects({ ui = null, fi = null, ci = null, si = null, keep = false } = {}) {
+  if (!DB) return;
+  const prevUi = keep ? Number(selUniversity.value) : NaN, prevFi = keep ? Number(selFaculty.value) : NaN, prevCi = keep ? Number(selCourse.value) : NaN, prevSi = keep ? Number(selSubject.value) : NaN;
+  const curUi = ui !== null ? ui : prevUi, curFi = fi !== null ? fi : prevFi, curCi = ci !== null ? ci : prevCi, curSi = si !== null ? si : prevSi;
+  fillSelect(selUniversity, DB.universities, 'Выберите ВУЗ'); selUniversity.value = ''; selUniversity.dispatchEvent(new Event('change'));
+  if (!isNaN(curUi) && DB.universities[curUi]) {
+    selUniversity.value = String(curUi); selUniversity.dispatchEvent(new Event('change'));
+    const u = DB.universities[curUi];
+    if (!isNaN(curFi) && u.faculties && u.faculties[curFi]) {
+      selFaculty.value = String(curFi); selFaculty.dispatchEvent(new Event('change'));
+      const f = u.faculties[curFi];
+      if (!isNaN(curCi) && f.courses && f.courses[curCi]) {
+        selCourse.value = String(curCi); selCourse.dispatchEvent(new Event('change'));
+        const c = f.courses[curCi];
+        if (!isNaN(curSi) && c.subjects && c.subjects[curSi]) { selSubject.value = String(curSi); selSubject.dispatchEvent(new Event('change')); }
+      }
+    }
+  }
+}
+
+selUniversity.onchange = () => {
+  $('selFaculty').innerHTML = `<option value="">Выберите Факультет</option>`; $('selFaculty').disabled = true; $('addFacultyBtn').disabled = true;
+  $('selCourse').innerHTML = `<option value="">Выберите Курс</option>`; $('selCourse').disabled = true; $('addCourseBtn').disabled = true;
+  $('selSubject').innerHTML = `<option value="">Выберите Предмет</option>`; $('selSubject').disabled = true; $('addSubjectBtn').disabled = true;
+  const u = DB.universities[Number(selUniversity.value)];
+  if (u) { $('addFacultyBtn').disabled = false; if (u.faculties && u.faculties.length) { fillSelect(selFaculty, u.faculties, 'Выберите Факультет'); selFaculty.disabled = false; } }
+};
+selFaculty.onchange = () => {
+  $('selCourse').innerHTML = `<option value="">Выберите Курс</option>`; $('selCourse').disabled = true; $('addCourseBtn').disabled = true;
+  $('selSubject').innerHTML = `<option value="">Выберите Предмет</option>`; $('selSubject').disabled = true; $('addSubjectBtn').disabled = true;
+  const u = DB.universities[Number(selUniversity.value)];
+  const f = u && u.faculties ? u.faculties[Number(selFaculty.value)] : null;
+  if (f) { $('addCourseBtn').disabled = false; if (f.courses && f.courses.length) { fillSelect(selCourse, f.courses, 'Выберите Курс'); selCourse.disabled = false; } }
+};
+selCourse.onchange = () => {
+  $('selSubject').innerHTML = `<option value="">Выберите Предмет</option>`; $('selSubject').disabled = true; $('addSubjectBtn').disabled = true;
+  const u = DB.universities[Number(selUniversity.value)];
+  const f = u && u.faculties ? u.faculties[Number(selFaculty.value)] : null;
+  const c = f && f.courses ? f.courses[Number(selCourse.value)] : null;
+  if (c) { $('addSubjectBtn').disabled = false; if (c.subjects && c.subjects.length) { fillSelect(selSubject, c.subjects, 'Выберите Предмет'); selSubject.disabled = false; } }
+};
+
+function renderTree() {
+  const box = $('treeBox');
+  if (!DB || !DB.universities.length) { box.innerHTML = `<div class="hint" style="text-align:center;">Пока нет ни одного ВУЗа</div>`; return; }
+  const u = currentPath.ui !== null ? DB.universities[currentPath.ui] : null;
+  const f = u && currentPath.fi !== null && u.faculties ? u.faculties[currentPath.fi] : null;
+  const c = f && currentPath.ci !== null && f.courses ? f.courses[currentPath.ci] : null;
+  const s = c && currentPath.si !== null && c.subjects ? c.subjects[currentPath.si] : null;
+  let crumbsHTML = `<span class="crumb" data-nav="root">Главная</span>`;
+  if (u) crumbsHTML += ` <span class="sep">${ICONS.chevron}</span> <span class="crumb" data-nav="uni">${esc(u.name)}</span>`;
+  if (f) crumbsHTML += ` <span class="sep">${ICONS.chevron}</span> <span class="crumb" data-nav="fac">${esc(f.name)}</span>`;
+  if (c) crumbsHTML += ` <span class="sep">${ICONS.chevron}</span> <span class="crumb" data-nav="course">${esc(c.name)}</span>`;
+  if (s) crumbsHTML += ` <span class="sep">${ICONS.chevron}</span> <span class="crumb" data-nav="subj">${esc(s.name)}</span>`;
+  let contentHTML = '';
+  function btnActions(editData, delData, isDanger = false, extra = '') {
+    const editAttrs = Object.entries(editData).map(([k,v]) => `data-edit-${k}="${v}"`).join(' ');
+    const delAttrs = Object.entries(delData).map(([k,v]) => `data-del-${k}="${v}"`).join(' ');
+    return `<div class="nav-row-actions">${extra}<button class="btn btn-dark" ${editAttrs} title="Редактировать">${ICONS.edit}</button><button class="btn ${isDanger ? 'btn-danger' : 'btn-dark'}" ${delAttrs} title="Удалить">${ICONS.trash}</button></div>`;
+  }
+  if (!u) {
+    contentHTML = DB.universities.map((uni, idx) => `<div class="nav-row" data-nav="uni" data-idx="${idx}"><div class="nav-row-title">${ICONS.uni} ${esc(uni.name)} <div class="nav-arrow"></div></div>${btnActions({ type: 'university', ui: idx }, { type: 'university', ui: idx }, false, `<button class="btn btn-dark" data-clone="uni" data-ui="${idx}" title="Дублировать">${ICONS.copy}</button>`)}</div>`).join('');
+  } else if (!f) {
+    contentHTML = (u.faculties || []).length === 0 ? '<div class="hint" style="text-align:center; padding:10px;">Нет факультетов</div>' : u.faculties.map((fac, idx) => `<div class="nav-row" data-nav="fac" data-idx="${idx}"><div class="nav-row-title">${ICONS.fac} ${esc(fac.name)} <div class="nav-arrow"></div></div>${btnActions({ type: 'faculty', ui: currentPath.ui, fi: idx }, { type: 'faculty', ui: currentPath.ui, fi: idx }, false, `<button class="btn btn-dark" data-clone="fac" data-ui="${currentPath.ui}" data-fi="${idx}" title="Дублировать">${ICONS.copy}</button>`)}</div>`).join('');
+  } else if (!c) {
+    contentHTML = (f.courses || []).length === 0 ? '<div class="hint" style="text-align:center; padding:10px;">Нет курсов</div>' : f.courses.map((course, idx) => `<div class="nav-row" data-nav="course" data-idx="${idx}"><div class="nav-row-title">${ICONS.course} ${esc(course.name)} <div class="nav-arrow"></div></div>${btnActions({ type: 'course', ui: currentPath.ui, fi: currentPath.fi, ci: idx }, { type: 'course', ui: currentPath.ui, fi: currentPath.fi, ci: idx }, false, `<button class="btn btn-dark" data-clone="course" data-ui="${currentPath.ui}" data-fi="${currentPath.fi}" data-ci="${idx}" title="Дублировать">${ICONS.copy}</button>`)}</div>`).join('');
+  } else if (!s) {
+    contentHTML = (c.subjects || []).length === 0 ? '<div class="hint" style="text-align:center; padding:10px;">Нет предметов</div>' : c.subjects.map((subj, idx) => `<div class="nav-row" data-nav="subj" data-idx="${idx}"><div class="nav-row-title">${ICONS.subj} ${esc(subj.name)} <div class="nav-arrow"></div></div>${btnActions({ type: 'subject', ui: currentPath.ui, fi: currentPath.fi, ci: currentPath.ci, si: idx }, { type: 'subject', ui: currentPath.ui, fi: currentPath.fi, ci: currentPath.ci, si: idx }, false, `<button class="btn btn-dark" data-clone="subject" data-ui="${currentPath.ui}" data-fi="${currentPath.fi}" data-ci="${currentPath.ci}" data-si="${idx}" title="Дублировать">${ICONS.copy}</button>`)}</div>`).join('');
+  } else {
+    const tIds = s.testIds || [];
+    contentHTML = tIds.length === 0 ? '<div class="hint" style="text-align:center; padding:10px;">Нет тестов</div>' : tIds.map((tid) => {
+      const meta = DB.tests[tid] || {};
+      return `<div class="test-item"><div class="test-item-info"><div class="test-item-title">${ICONS.file} ${esc(meta.title || tid)}</div><div class="meta">Вопросов: ${meta.questionCount || 0}</div></div><div class="nav-row-actions"><button class="btn btn-dark" data-clone="test" data-tid="${tid}" title="Дублировать">${ICONS.copy}</button><button class="btn btn-dark" data-download-txt="${tid}" title="Скачать .txt">${ICONS.download}</button><button class="btn btn-dark" data-edit-test="${tid}" title="Редактировать">${ICONS.edit}</button><button class="btn btn-danger" data-del-test="${tid}" title="Удалить">${ICONS.trash}</button></div></div>`;
+    }).join('');
+  }
+  box.innerHTML = `<div class="breadcrumbs">${crumbsHTML}</div>${contentHTML}`;
+  box.querySelectorAll('.crumb').forEach(el => el.addEventListener('click', () => { goBack(el.dataset.nav); localStorage.setItem(PATH_KEY, JSON.stringify(currentPath)); }));
+  box.querySelectorAll('.nav-row[data-nav]').forEach(el => el.addEventListener('click', (e) => { if (e.target.closest('.nav-row-actions')) return; navigate(el.dataset.nav, Number(el.dataset.idx)); localStorage.setItem(PATH_KEY, JSON.stringify(currentPath)); }));
+  const bind = (sel, fn) => box.querySelectorAll(sel).forEach(btn => btn.addEventListener('click', fn));
+  bind('[data-edit-type]', (e) => { e.stopPropagation(); const d = e.currentTarget.dataset; const t = d.editType; if (t === 'university') editName('university', Number(d.editUi)); if (t === 'faculty') editName('faculty', Number(d.editUi), Number(d.editFi)); if (t === 'course') editName('course', Number(d.editUi), Number(d.editFi), Number(d.editCi)); if (t === 'subject') editName('subject', Number(d.editUi), Number(d.editFi), Number(d.editCi), Number(d.editSi)); });
+  bind('[data-del-type]', (e) => { e.stopPropagation(); const d = e.currentTarget.dataset; const t = d.delType; if (t === 'university') deleteUniversity(Number(d.delUi)); if (t === 'faculty') deleteFaculty(Number(d.delUi), Number(d.delFi)); if (t === 'course') deleteCourse(Number(d.delUi), Number(d.delFi), Number(d.delCi)); if (t === 'subject') deleteSubject(Number(d.delUi), Number(d.delFi), Number(d.delCi), Number(d.delSi)); });
+  bind('[data-edit-test]', (e) => { e.stopPropagation(); editTest(e.currentTarget.dataset.editTest); });
+  bind('[data-del-test]', async (e) => {
+    e.stopPropagation();
+    const tid = e.currentTarget.dataset.delTest;
+    const ok = await uiConfirm('Удаление', 'Удалить тест? Файлы в шардах и записи в индексах тоже будут удалены.', 'Удалить', true);
+    if (!ok) return;
+    showLoading('Удаление...');
+    try { await deleteTestById(tid); renderTree(); }
+    catch(err){ await uiAlert('Ошибка', err.message); }
+    finally { hideLoading(); }
+  });
+  bind('[data-download-txt]', async (e) => {
+    e.stopPropagation();
+    const tid = e.currentTarget.dataset.downloadTxt;
+    showLoading('Скачивание...');
+    try {
+      const test = await loadTest(tid);
+      const qs = test.questions || parseRawSmart(cleanRaw(test.raw || []));
+      const raw = buildRawFromQuestions(qs);
+      const blob = new Blob([raw], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = (test.title || 'test') + '.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    } catch(err){ await uiAlert('Ошибка', err.message); }
+    finally { hideLoading(); }
+  });
+  bind('[data-clone]', async (e) => { e.stopPropagation(); await cloneItem(e.currentTarget.dataset.clone, e.currentTarget.dataset); });
+}
+
+function navigate(level, index) {
+  if (level === 'uni') { currentPath.ui = index; currentPath.fi = null; currentPath.ci = null; currentPath.si = null; }
+  if (level === 'fac') { currentPath.fi = index; currentPath.ci = null; currentPath.si = null; }
+  if (level === 'course') { currentPath.ci = index; currentPath.si = null; }
+  if (level === 'subj') { currentPath.si = index; }
+  renderTree();
+}
+function goBack(level) {
+  if (level === 'root') currentPath = { ui: null, fi: null, ci: null, si: null };
+  if (level === 'uni') { currentPath.fi = null; currentPath.ci = null; currentPath.si = null; }
+  if (level === 'fac') { currentPath.ci = null; currentPath.si = null; }
+  if (level === 'course') { currentPath.si = null; }
+  renderTree();
+}
+
+async function editName(type, ui, fi, ci, si) {
+  let obj, title, onSave;
+  if (type === 'university') { obj = DB.universities[ui]; title = 'Редактировать ВУЗ'; onSave = v => obj.name = v; }
+  else if (type === 'faculty') { obj = DB.universities[ui].faculties[fi]; title = 'Редактировать Факультет'; onSave = v => obj.name = v; }
+  else if (type === 'course') { obj = DB.universities[ui].faculties[fi].courses[ci]; title = 'Редактировать Курс'; onSave = v => obj.name = v; }
+  else if (type === 'subject') { obj = DB.universities[ui].faculties[fi].courses[ci].subjects[si]; title = 'Редактировать Предмет'; onSave = v => obj.name = v; }
+  if (!obj) return;
+  const prevName = obj.name;
+  openModal({ title, bodyHTML: `<input type="text" class="setting-input" id="editNameInput" value="${esc(obj.name)}" style="margin-bottom:0;">`, buttons: [{ text:'Отмена', class:'btn-dark', value:false }, { text:'Сохранить', class:'btn-accent', onClick: async () => { const v = $('editNameInput').value.trim(); if (!v) { await uiAlert('Ошибка', 'Имя не может быть пустым'); return false; } try { onSave(v); await queueSaveChain(); renderTree(); refreshSelects({ keep: true }); return true; } catch(e){ onSave(prevName); await uiAlert('Ошибка', e.message); return false; } } }] });
+}
+
+function editTest(tid) {
+  const meta = DB.tests[tid];
+  if (!meta) return uiAlert('Ошибка', 'Тест не найден');
+  showLoading('Загрузка теста...');
+  loadTest(tid).then(test => {
+    hideLoading();
+    const initialRaw = cleanRaw((Array.isArray(test.raw) ? test.raw : [test.raw || '']).join('\n')) || buildRawFromQuestions(test.questions || []);
+    let isFormMode = false;
+    let formQuestions = parseRawSmart(initialRaw);
+    openModal({
+      title: 'Редактировать зачёт',
+      bodyHTML: `
+        <label>Название</label>
+        <input type="text" class="setting-input" id="editTestTitle" value="${esc(test.title)}">
+        <div class="row" style="margin-bottom:8px;">
+          <button class="btn btn-dark" id="editToggleModeBtn" style="flex:0 0 auto;">${ICONS.file} Режим: RAW</button>
+          <button class="btn btn-dark" id="editPreviewBtn" style="flex:0 0 auto;">${ICONS.chart} Предпросмотр</button>
+          <button class="btn btn-dark" id="editImportFileBtn" style="flex:0 0 auto;">${ICONS.upload} Импорт</button>
+          <input type="file" id="editImportFileInput" accept=".txt,.text,text/plain" class="hidden">
+        </div>
+        <div id="editRawMode">
+          <label>Вопросы (RAW)</label>
+          <textarea id="editTestRaw" style="min-height:250px;">${esc(initialRaw)}</textarea>
+          <div class="search-panel" id="editSearchPanel">
+            <div class="search-head">${ICONS.search} Поиск по вопросу</div>
+            <div class="search-input-wrap"><input type="text" class="setting-input" id="editSearchInput" placeholder="Введите текст для поиска..."></div>
+            <div id="editSearchResults"></div>
+          </div>
+          <div class="diag-panel" id="editDiagPanel"></div>
+        </div>
+        <div id="editFormMode" class="hidden"><div id="editFormContainer"></div></div>
+      `,
+      buttons: [
+        { text: 'Отмена', class: 'btn-dark', value: false },
+        { text: 'Сохранить', class: 'btn-accent', onClick: async () => {
+          const newTitle = $('editTestTitle').value.trim();
+          let finalRaw = isFormMode ? buildRawFromQuestions(formQuestions) : cleanRaw($('editTestRaw').value);
+          if (!newTitle || !finalRaw) { await uiAlert('Ошибка', 'Заполните все поля'); return false; }
+          const qs = parseRawSmart(finalRaw);
+          if (!qs.length) { await uiAlert('Ошибка', 'Не найдено вопросов'); return false; }
+          showLoading('Сохранение...');
+          try {
+            await saveTest({ id: tid, title: newTitle, raw: finalRaw.split('\n'), questions: qs });
+            await queueSaveChain();
+            renderTree();
+            return true;
+          } catch(e){ await uiAlert('Ошибка', e.message); return false; }
+          finally { hideLoading(); }
+        } }
+      ]
+    });
+    setTimeout(() => {
+      const ta = $('editTestRaw'), diag = $('editDiagPanel'), searchInput = $('editSearchInput'), searchResults = $('editSearchResults');
+      const importBtn = $('editImportFileBtn'), importInput = $('editImportFileInput'), previewBtn = $('editPreviewBtn'), toggleModeBtn = $('editToggleModeBtn');
+      const rawModeDiv = $('editRawMode'), formModeDiv = $('editFormMode'), formContainer = $('editFormContainer');
+      function validateLive(){ if (!ta) return; const cleaned = cleanRaw(ta.value); if (diag) renderDiagPanel(diag, ta, cleaned); if (searchInput && searchInput.value.trim()) renderSearchResults(searchResults, ta, cleaned, searchInput.value); }
+      if (ta) { ta.addEventListener('input', validateLive); validateLive(); }
+      if (searchInput) searchInput.addEventListener('input', () => renderSearchResults(searchResults, ta, cleanRaw(ta.value), searchInput.value));
+      if (importBtn && importInput) {
+        importBtn.addEventListener('click', () => importInput.click());
+        importInput.addEventListener('change', () => {
+          const f = importInput.files && importInput.files[0]; if (!f) return;
+          const fr = new FileReader();
+          fr.onload = () => {
+            try {
+              const cleaned = cleanRaw(decodeFileBuffer(fr.result));
+              ta.value = cleaned; ta.dispatchEvent(new Event('input'));
+              if (isFormMode) { formQuestions = parseRawSmart(cleaned); renderFormEditor(formContainer, formQuestions, () => {}); }
+              importInput.value = '';
+            } catch(e){ uiAlert('Ошибка', 'Не удалось прочитать файл: ' + e.message); }
+          };
+          fr.readAsArrayBuffer(f);
+        });
+      }
+      if (previewBtn) previewBtn.addEventListener('click', () => showPreviewModal(isFormMode ? buildRawFromQuestions(formQuestions) : ta.value));
+      if (toggleModeBtn) toggleModeBtn.addEventListener('click', () => {
+        isFormMode = !isFormMode;
+        if (isFormMode) {
+          formQuestions = parseRawSmart(cleanRaw(ta.value));
+          renderFormEditor(formContainer, formQuestions, () => {});
+          rawModeDiv.classList.add('hidden'); formModeDiv.classList.remove('hidden');
+          toggleModeBtn.innerHTML = ICONS.file + ' Режим: Форма';
+        } else {
+          ta.value = buildRawFromQuestions(formQuestions); ta.dispatchEvent(new Event('input'));
+          formModeDiv.classList.add('hidden'); rawModeDiv.classList.remove('hidden');
+          toggleModeBtn.innerHTML = ICONS.file + ' Режим: RAW';
+        }
+      });
+    }, 0);
+  }).catch(e => { hideLoading(); uiAlert('Ошибка', e.message); });
+}
+
+async function deleteUniversity(ui) {
+  const ok = await uiConfirm('Удаление', `Удалить ВУЗ «${DB.universities[ui].name}» и всё его содержимое?`, 'Удалить', true);
+  if (!ok) return;
+  const testIds = new Set();
+  for (const f of DB.universities[ui].faculties||[]) for (const c of f.courses||[]) for (const s of c.subjects||[]) for (const t of s.testIds||[]) testIds.add(t);
+  showLoading('Удаление...');
+  try {
+    // ИСПРАВЛЕНО: удаляем только те тесты, на которые больше нет других ссылок
+    for (const tid of testIds) {
+      if (countTestRefs(tid) > 1) continue;
+      await deleteTestById(tid);
+    }
+    DB.universities.splice(ui, 1);
+    await queueSaveChain();
+    currentPath = { ui: null, fi: null, ci: null, si: null }; localStorage.setItem(PATH_KEY, JSON.stringify(currentPath));
+    renderTree(); refreshSelects({ keep: false });
+  } catch(e){ await uiAlert('Ошибка', e.message); } finally { hideLoading(); }
+}
+async function deleteFaculty(ui, fi) {
+  const ok = await uiConfirm('Удаление', 'Удалить факультет и всё его содержимое?', 'Удалить', true);
+  if (!ok) return;
+  const u = DB.universities[ui]; if (!u || !u.faculties) return;
+  const testIds = new Set();
+  for (const c of u.faculties[fi].courses||[]) for (const s of c.subjects||[]) for (const t of s.testIds||[]) testIds.add(t);
+  showLoading('Удаление...');
+  try {
+    for (const tid of testIds) {
+      if (countTestRefs(tid) > 1) continue;
+      await deleteTestById(tid);
+    }
+    u.faculties.splice(fi, 1);
+    await queueSaveChain();
+    currentPath.fi = null; currentPath.ci = null; currentPath.si = null; localStorage.setItem(PATH_KEY, JSON.stringify(currentPath));
+    renderTree(); refreshSelects({ keep: false });
+  } catch(e){ await uiAlert('Ошибка', e.message); } finally { hideLoading(); }
+}
+async function deleteCourse(ui, fi, ci) {
+  const ok = await uiConfirm('Удаление', 'Удалить курс и всё его содержимое?', 'Удалить', true);
+  if (!ok) return;
+  const f = DB.universities?.[ui]?.faculties?.[fi]; if (!f || !f.courses) return;
+  const testIds = new Set();
+  for (const s of f.courses[ci].subjects||[]) for (const t of s.testIds||[]) testIds.add(t);
+  showLoading('Удаление...');
+  try {
+    for (const tid of testIds) {
+      if (countTestRefs(tid) > 1) continue;
+      await deleteTestById(tid);
+    }
+    f.courses.splice(ci, 1);
+    await queueSaveChain();
+    currentPath.ci = null; currentPath.si = null; localStorage.setItem(PATH_KEY, JSON.stringify(currentPath));
+    renderTree(); refreshSelects({ keep: false });
+  } catch(e){ await uiAlert('Ошибка', e.message); } finally { hideLoading(); }
+}
+async function deleteSubject(ui, fi, ci, si) {
+  const ok = await uiConfirm('Удаление', 'Удалить предмет и всё его содержимое?', 'Удалить', true);
+  if (!ok) return;
+  const c = DB.universities?.[ui]?.faculties?.[fi]?.courses?.[ci]; if (!c || !c.subjects) return;
+  const testIds = new Set();
+  for (const t of c.subjects[si].testIds||[]) testIds.add(t);
+  showLoading('Удаление...');
+  try {
+    for (const tid of testIds) {
+      if (countTestRefs(tid) > 1) continue;
+      await deleteTestById(tid);
+    }
+    c.subjects.splice(si, 1);
+    await queueSaveChain();
+    currentPath.si = null; localStorage.setItem(PATH_KEY, JSON.stringify(currentPath));
+    renderTree(); refreshSelects({ keep: false });
+  } catch(e){ await uiAlert('Ошибка', e.message); } finally { hideLoading(); }
+}
+
+/* ============================================================
+   CLONE (ВАРИАНТ A: глубокое клонирование с новыми testId)
+   ============================================================ */
+let isCloning = false;
+
+// Глубокое клонирование теста: новый id, новые файлы, новая group-запись
+async function cloneTestDeep(oldTid, suffix = ' (копия)') {
+  const meta = DB.tests[oldTid];
+  if (!meta) throw new Error('Тест для клонирования не найден: ' + oldTid);
+  const src = await loadTest(oldTid);
+  const newId = uid('t');
+  const newTitle = (src.title || meta.title || 'Тест') + suffix;
+  const questions = src.questions && src.questions.length
+    ? JSON.parse(JSON.stringify(src.questions))
+    : parseRawSmart(cleanRaw(src.raw || ''));
+  const raw = buildRawFromQuestions(questions);
+  await saveTest({ id: newId, title: newTitle, raw: raw.split('\n'), questions });
+  return newId;
+}
+
+async function cloneSubjectDeep(oldSubj, suffix = ' (копия)') {
+  const newTestIds = [];
+  for (const tid of oldSubj.testIds || []) {
+    try { newTestIds.push(await cloneTestDeep(tid, suffix)); }
+    catch(e){ console.warn('Не удалось клонировать тест', tid, e); }
+  }
+  return { name: oldSubj.name + suffix, testIds: newTestIds };
+}
+
+async function cloneCourseDeep(oldCourse, suffix = ' (копия)') {
+  const subjects = [];
+  for (const s of oldCourse.subjects || []) subjects.push(await cloneSubjectDeep(s, suffix));
+  return { name: oldCourse.name + suffix, subjects };
+}
+
+async function cloneFacultyDeep(oldFac, suffix = ' (копия)') {
+  const courses = [];
+  for (const c of oldFac.courses || []) courses.push(await cloneCourseDeep(c, suffix));
+  return { name: oldFac.name + suffix, courses };
+}
+
+async function cloneUniversityDeep(oldUni, suffix = ' (копия)') {
+  const faculties = [];
+  for (const f of oldUni.faculties || []) faculties.push(await cloneFacultyDeep(f, suffix));
+  return { name: oldUni.name + suffix, faculties };
+}
+
+async function cloneItem(type, d) {
+  if (isCloning) return;
+  isCloning = true;
+  try {
+    let name = 'элемент';
+    let suffix = ' (копия)';
+    let oldUni, oldFac, oldCourse, oldSubject;
+
+    if (type === 'uni') { oldUni = DB.universities[Number(d.ui)]; name = oldUni.name; }
+    else if (type === 'fac') { oldUni = DB.universities[Number(d.ui)]; oldFac = oldUni.faculties[Number(d.fi)]; name = oldFac.name; }
+    else if (type === 'course') { oldUni = DB.universities[Number(d.ui)]; oldFac = oldUni.faculties[Number(d.fi)]; oldCourse = oldFac.courses[Number(d.ci)]; name = oldCourse.name; }
+    else if (type === 'subject') { oldUni = DB.universities[Number(d.ui)]; oldFac = oldUni.faculties[Number(d.fi)]; oldCourse = oldFac.courses[Number(d.ci)]; oldSubject = oldCourse.subjects[Number(d.si)]; name = oldSubject.name; }
+    else if (type === 'test') { name = DB.tests[d.tid]?.title || 'тест'; }
+
+    const ok = await uiConfirm('Дублирование', `Создать копию «${name}»?\n\nТесты будут скопированы с новыми ID (вариант A).`, 'Дублировать', false);
+    if (!ok) return;
+
+    showLoading('Клонирование...');
+    try {
+      if (type === 'test') {
+        await cloneTestDeep(d.tid);
+      } else if (type === 'subject') {
+        const cloned = await cloneSubjectDeep(oldSubject);
+        oldCourse.subjects.push(cloned);
+      } else if (type === 'course') {
+        const cloned = await cloneCourseDeep(oldCourse);
+        oldFac.courses.push(cloned);
+      } else if (type === 'fac') {
+        const cloned = await cloneFacultyDeep(oldFac);
+        oldUni.faculties.push(cloned);
+      } else if (type === 'uni') {
+        const cloned = await cloneUniversityDeep(oldUni);
+        DB.universities.push(cloned);
+      }
+      await queueSaveChain();
+      renderTree();
+      refreshSelects({ keep: true });
+    } catch(e){
+      await uiAlert('Ошибка клонирования', e.message);
+    } finally {
+      hideLoading();
+    }
+  } finally {
+    isCloning = false;
+  }
+}
+
+/* ============================================================
+   INIT / SETTINGS
+   ============================================================ */
+function loadCfgFromStorage(){
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) cfg = JSON.parse(raw); } catch(e){}
+  $('tokenInput').value = cfg.token || '';
+  $('repoInput').value = cfg.siteRepo || '';
+  if (cfg.token && cfg.siteRepo) {
+    // Не подключаемся автоматически, ждём кнопки
+  }
+}
+function persistCfg(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); }
+function setConnStatus(state, text){
+  const el = $('connStatus');
+  el.className = 'status ' + state;
+  el.textContent = text;
+}
+
+async function connect(){
+  cfg.token = $('tokenInput').value.trim();
+  cfg.siteRepo = $('repoInput').value.trim();
+  if (!cfg.token || !cfg.siteRepo) { showMsg($('settingsMsg'), 'Заполните токен и репозиторий', false); return; }
+  showLoading('Подключение...');
+  try {
+    persistCfg();
+    loadManifestFromStorage();
+    MANIFEST = MANIFEST || {};
+    await loadChain();
+    setConnStatus('online', 'Подключено');
+    $('settingsCard').classList.add('hidden');
+    $('titleCard').classList.remove('hidden');
+    $('addCard').classList.remove('hidden');
+    $('listCard').classList.remove('hidden');
+    $('headerStorageBtn').classList.remove('hidden');
+    $('headerLogoutBtn').classList.remove('hidden');
+    $('siteTitleInput').value = DB.siteTitle || 'Тесты';
+    refreshSelects({ keep: false });
+    renderTree();
+  } catch(e){
+    setConnStatus('offline', 'Ошибка');
+    showMsg($('settingsMsg'), e.message, false);
+  } finally { hideLoading(); }
+}
+
+async function logout(){
+  const ok = await uiConfirm('Выход', 'Стереть токен и отключиться?', 'Стереть', true);
+  if (!ok) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(MANIFEST_KEY);
+  localStorage.removeItem(PATH_KEY);
+  cfg = { token: '', siteRepo: '' };
+  DB = null; CHAIN = []; MANIFEST = null;
+  testCache.clear();
+  $('tokenInput').value = ''; $('repoInput').value = '';
+  $('settingsCard').classList.remove('hidden');
+  $('titleCard').classList.add('hidden');
+  $('addCard').classList.add('hidden');
+  $('listCard').classList.add('hidden');
+  $('headerStorageBtn').classList.add('hidden');
+  $('headerLogoutBtn').classList.add('hidden');
+  setConnStatus('offline', 'Не подключено');
+  showMsg($('settingsMsg'), 'Токен стёрт', true);
+}
+
+async function reloadAll(){
+  if (!DB) return;
+  showLoading('Обновление данных...');
+  try {
+    testCache.clear();
+    MANIFEST = null; loadManifestFromStorage();
+    MANIFEST = MANIFEST || {};
+    await loadChain();
+    renderTree();
+    refreshSelects({ keep: true });
+    showLoading('Готово');
+    setTimeout(hideLoading, 300);
+  } catch(e){ hideLoading(); await uiAlert('Ошибка', e.message); }
+}
+
+async function saveSiteTitle(){
+  const t = $('siteTitleInput').value.trim();
+  if (!t) { showMsg($('titleMsg'), 'Название не может быть пустым', false); return; }
+  DB.siteTitle = t;
+  try { await queueSaveChain(); showMsg($('titleMsg'), 'Название сохранено', true); }
+  catch(e){ showMsg($('titleMsg'), e.message, false); }
+}
+
+async function addTest(){
+  const raw = cleanRaw($('newTestRaw').value);
+  const title = $('newTestTitle').value.trim();
+  if (!raw || !title) { showMsg($('addMsg'), 'Заполните название и вопросы', false); return; }
+  const u = DB.universities[Number($('selUniversity').value)];
+  const f = u?.faculties?.[Number($('selFaculty').value)];
+  const c = f?.courses?.[Number($('selCourse').value)];
+  const s = c?.subjects?.[Number($('selSubject').value)];
+  if (!s) { showMsg($('addMsg'), 'Выберите ВУЗ → Факультет → Курс → Предмет', false); return; }
+  showLoading('Сохранение в GitHub...');
+  try {
+    const qs = parseRawSmart(raw);
+    if (!qs.length) throw new Error('Не найдено вопросов');
+    const id = uid('t');
+    await saveTest({ id, title, raw: raw.split('\n'), questions: qs });
+    if (!s.testIds) s.testIds = [];
+    s.testIds.push(id);
+    await queueSaveChain();
+    $('newTestTitle').value = '';
+    $('newTestRaw').value = '';
+    $('addDiagPanel').innerHTML = '';
+    $('addSearchResults').innerHTML = '';
+    renderTree();
+    showMsg($('addMsg'), `Тест добавлен (${qs.length} вопросов)`, true);
+  } catch(e){ showMsg($('addMsg'), e.message, false); }
+  finally { hideLoading(); }
+}
+
+function addUniversity(){
+  const name = $('newUniversityName').value.trim();
+  if (!name) return;
+  if (!DB.universities) DB.universities = [];
+  if (DB.universities.find(u => u.name === name)) { uiAlert('Ошибка', 'ВУЗ с таким именем уже есть'); return; }
+  DB.universities.push({ name, faculties: [] });
+  $('newUniversityName').value = '';
+  queueSaveChain().then(() => { refreshSelects({ keep: true }); renderTree(); });
+}
+function addFaculty(){
+  const u = DB.universities[Number($('selUniversity').value)];
+  const name = $('newFacultyName').value.trim();
+  if (!u || !name) return;
+  u.faculties = u.faculties || [];
+  if (u.faculties.find(f => f.name === name)) { uiAlert('Ошибка', 'Факультет уже есть'); return; }
+  u.faculties.push({ name, courses: [] });
+  $('newFacultyName').value = '';
+  queueSaveChain().then(() => { refreshSelects({ keep: true }); renderTree(); });
+}
+function addCourse(){
+  const u = DB.universities[Number($('selUniversity').value)];
+  const f = u?.faculties?.[Number($('selFaculty').value)];
+  const name = $('newCourseName').value.trim();
+  if (!f || !name) return;
+  f.courses = f.courses || [];
+  if (f.courses.find(c => c.name === name)) { uiAlert('Ошибка', 'Курс уже есть'); return; }
+  f.courses.push({ name, subjects: [] });
+  $('newCourseName').value = '';
+  queueSaveChain().then(() => { refreshSelects({ keep: true }); renderTree(); });
+}
+function addSubject(){
+  const u = DB.universities[Number($('selUniversity').value)];
+  const f = u?.faculties?.[Number($('selFaculty').value)];
+  const c = f?.courses?.[Number($('selCourse').value)];
+  const name = $('newSubjectName').value.trim();
+  if (!c || !name) return;
+  c.subjects = c.subjects || [];
+  if (c.subjects.find(s => s.name === name)) { uiAlert('Ошибка', 'Предмет уже есть'); return; }
+  c.subjects.push({ name, testIds: [] });
+  $('newSubjectName').value = '';
+  queueSaveChain().then(() => { refreshSelects({ keep: true }); renderTree(); });
+}
+
+function downloadJson(){
+  if (!DB) return;
+  const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'xadmin-db.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   BIND
+   ============================================================ */
+$('saveSettingsBtn').addEventListener('click', connect);
+$('logoutBtn').addEventListener('click', logout);
+$('headerLogoutBtn').addEventListener('click', logout);
+$('saveTitleBtn').addEventListener('click', saveSiteTitle);
+$('addUniversityBtn').addEventListener('click', addUniversity);
+$('addFacultyBtn').addEventListener('click', addFaculty);
+$('addCourseBtn').addEventListener('click', addCourse);
+$('addSubjectBtn').addEventListener('click', addSubject);
+$('addTestBtn').addEventListener('click', addTest);
+$('previewBtn').addEventListener('click', () => showPreviewModal($('newTestRaw').value));
+$('statsBtn').addEventListener('click', showStatsModal);
+$('importFileBtn').addEventListener('click', () => $('importFileInput').click());
+$('importFileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  handleFileImport(f, $('newTestRaw'), $('addDiagPanel'), $('addSearchResults'), $('addMsg'));
+  e.target.value = '';
+});
+$('reloadBtn').addEventListener('click', reloadAll);
+$('downloadJsonBtn').addEventListener('click', downloadJson);
+$('headerStorageBtn').addEventListener('click', showStorageModal);
+$('addSearchInput').addEventListener('input', (e) => {
+  renderSearchResults($('addSearchResults'), $('newTestRaw'), cleanRaw($('newTestRaw').value), e.target.value);
+});
+$('newTestRaw').addEventListener('input', () => {
+  const cleaned = cleanRaw($('newTestRaw').value);
+  renderDiagPanel($('addDiagPanel'), $('newTestRaw'), cleaned);
+  const q = $('addSearchInput').value;
+  if (q.trim()) renderSearchResults($('addSearchResults'), $('newTestRaw'), cleaned, q);
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(function boot(){
+  loadCfgFromStorage();
+  // Восстановление пути (только если есть DB после connect — иначе пропустим)
+  try {
+    const p = localStorage.getItem(PATH_KEY);
+    if (p) currentPath = JSON.parse(p);
+  } catch(e){}
+  setConnStatus('offline', 'Не подключено');
+})();
+</script>
+</body>
+</html>
