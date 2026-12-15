@@ -60,12 +60,7 @@
       "faculties": [
         {
           "name": "Лечебный Факультет",
-          "courses": [
-            {
-              "name": "6",
-              "subjects": []
-            }
-          ]
+          "courses": []
         }
       ]
     }
