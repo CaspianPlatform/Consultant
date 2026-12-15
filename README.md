@@ -87,6 +87,39 @@ Available as a [Telegram Mini App](https://core.telegram.org/bots/webapps) with 
 - [Telegram CloudStorage](https://core.telegram.org/bots/webapps#cloudstorage)
 - [GitHub REST API](https://docs.github.com/en/rest)
 
+
+# xAdmin
+
+A separate system for managing educational content and the databases of the Consultant platform.
+
+### Features
+
+- **Educational Structure:** creating and managing universities, faculties, courses, and disciplines.
+- **Test Management:** creating, editing, deleting, and organizing test materials.
+- **Question Editor:** visual editing of questions and answer options.
+- **RAW Editor:** direct work with source JSON data.
+- **Data Import:** loading questions and tests from TXT files.
+- **Preview:** checking the appearance and content of tests.
+- **Search:** searching for tests and educational materials.
+- **Diagnostics:** checking structure, data integrity, and detecting duplicates.
+- **Analytics:** viewing statistics and exporting data to JSON and CSV.
+- **Repository Management:** creating and managing GitHub repositories and files.
+- **Multi-Repository Storage:** distributing educational data across multiple repositories.
+- **Sharding:** splitting large databases into separate parts.
+- **Change Control:** handling conflicts during data updates and verifying file integrity.
+
+
+# Component Interaction
+
+Consultant and xAdmin perform different tasks but operate on a shared educational data structure.
+
+- **xAdmin** is responsible for creating, editing, organizing, and publishing test content.
+- **Consultant** uses the published educational databases to provide users with access to testing.
+
+Thus, the project combines a full-featured user learning platform with a separate system for administering educational content.
+
+
+
 ## License
 
 This project is licensed under the [MIT](LICENSE) License.
