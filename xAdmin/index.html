@@ -855,12 +855,12 @@ function countTestRefs(tid) {
 
 async function loadChain(){
   CHAIN = [];
-  const first = await ghGetFile(cfg.siteRepo, 'XDataBase.json');
-  if (!first.content) throw new Error('XDataBase.json не найден');
+  const first = await ghGetFile(cfg.siteRepo, 'X/XDataBase.json');
+  if (!first.content) throw new Error('X/XDataBase.json не найден');
   let firstData;
   try { firstData = JSON.parse(first.content); }
-  catch(e){ throw new Error('XDataBase.json повреждён: ' + e.message); }
-  CHAIN.push({ repo: cfg.siteRepo, file: 'XDataBase.json', sha: first.sha, data: firstData });
+  catch(e){ throw new Error('X/XDataBase.json повреждён: ' + e.message); }
+  CHAIN.push({ repo: cfg.siteRepo, file: 'X/XDataBase.json', sha: first.sha, data: firstData });
 
   let next = firstData.next; let guard = 0;
   while (next && next.repo && next.file && guard++ < 100){
@@ -952,8 +952,8 @@ async function saveChain(){
   if (bytesOf(firstStr) <= LIMIT_FILE){
     firstData.next = null;
     firstStr = JSON.stringify(firstData, null, 2);
-    await ghPutFile(firstRepo, 'XDataBase.json', firstStr, first.sha, 'update XDataBase.json');
-    CHAIN = [{ repo: firstRepo, file: 'XDataBase.json', sha: null, data: firstData }];
+    await ghPutFile(firstRepo, 'X/XDataBase.json', firstStr, first.sha, 'update X/XDataBase.json');
+    CHAIN = [{ repo: firstRepo, file: 'X/XDataBase.json', sha: null, data: firstData }];
     return;
   }
   let chainRepo = DB.chainRepo;
@@ -972,7 +972,7 @@ async function saveChain(){
     firstSmall.universities = inFirst; restUniversities = rest;
   }
   firstSmallStr = JSON.stringify(firstSmall, null, 2);
-  await ghPutFile(firstRepo, 'XDataBase.json', firstSmallStr, first.sha, 'update XDataBase.json');
+  await ghPutFile(firstRepo, 'X/XDataBase.json', firstSmallStr, first.sha, 'update X/XDataBase.json');
   await writeChainData(chainRepo, nextFile, { universities: restUniversities, repos: DB.repos, tests: DB.tests });
 }
 
