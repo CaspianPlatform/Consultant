@@ -44,7 +44,7 @@
   ],
   "repos": [
     {
-      "repo": "wwwdigital/31d2156b6b",
+      "repo": "wwwdigital/X",
       "groups": [
         "e377d506fe.json"
       ]
@@ -52,7 +52,7 @@
   ],
   "tests": {
     "t-mxez9gql-8xmb67ucvj": {
-      "repo": "wwwdigital/31d2156b6b",
+      "repo": "wwwdigital/X",
       "file": "65b157a04dbf.json",
       "parts": null,
       "title": "Аттестация 26.11.2026",
@@ -60,7 +60,7 @@
       "bytes": 96437
     },
     "t-mxezah6y-ejtbeuhwm8": {
-      "repo": "wwwdigital/31d2156b6b",
+      "repo": "wwwdigital/X",
       "file": "c2a70646c0c5p1.json",
       "parts": null,
       "title": "Экзамен: Зимняя сессия 2026",
