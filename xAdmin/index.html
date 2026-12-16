@@ -161,7 +161,7 @@
   <span>Токен хранится в localStorage. Используйте fine-grained PAT с доступом только к нужным репозиториям.</span>
 </div>
     <label>Репозиторий (owner/repo)</label>
-    <input type="text" class="setting-input" id="repoInput" placeholder="username/my-tests" autocomplete="off">
+    <input type="text" class="setting-input" id="repoInput" placeholder="owner/repo" autocomplete="off">
     <div class="row">
       <button class="btn btn-accent" id="saveSettingsBtn">Подключиться</button>
       <button class="btn btn-dark" id="logoutBtn">Стереть токен</button>
@@ -286,6 +286,16 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&l
 function uid(prefix){ return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6); }
 function randHex(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2,'0')).join('').slice(0,n); }
 function bytesOf(str){ return new TextEncoder().encode(str).length; }
+
+function splitRepoPath(full){
+  const parts = String(full || '').trim().split('/').filter(Boolean);
+  if (parts.length < 2) return { repo: '', prefix: '' };
+  return { repo: parts[0] + '/' + parts[1], prefix: parts.slice(2).join('/') };
+}
+function repoPrefix(meta){
+  return meta && meta.prefix ? meta.prefix.replace(/\/+$/,'') + '/' : '';
+}
+
 function showMsg(el, text, ok){ if(!el) return; el.innerHTML = (ok?ICONS.ok:ICONS.err) + '<span>' + esc(text) + '</span>'; el.className = 'status-msg ' + (ok?'ok':'err'); }
 function showLoading(t='Сохранение в GitHub...'){ $('loadingOverlay').querySelector('.loading-text').textContent = t; $('loadingOverlay').classList.add('show'); }
 function hideLoading(){ $('loadingOverlay').classList.remove('show'); }
@@ -507,16 +517,17 @@ async function validateTestRaw(repo, branch, file){
 async function changeDataRepo(newRepo){
   if (!DB) return;
   newRepo = (newRepo || '').trim();
-  if (!/^[\w.-]+\/[\w.-]+$/.test(newRepo)){
-    await uiAlert('Ошибка', 'Укажите repo в формате owner/name, например wwwdigital/abc123');
+  if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(newRepo)){
+    await uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
     return;
   }
+  const { repo: realRepo, prefix } = splitRepoPath(newRepo);
 
   const oldRepos = (DB.repos || []).map(r => r.repo).filter(Boolean);
-  const oldTests = Object.keys(DB.tests || {}).filter(tid => DB.tests[tid].repo !== newRepo);
+  const oldTests = Object.keys(DB.tests || {}).filter(tid => DB.tests[tid].repo !== realRepo);
   const ok = await uiConfirm(
     'Смена data-репозитория',
-    `Заменить repo на «${newRepo}»?\n\n` +
+    `Заменить repo на «${realRepo}»${prefix ? ' (папка: ' + prefix + ')' : ''}?\n\n` +
     `Старых repo: ${oldRepos.length ? oldRepos.join(', ') : '—'}\n` +
     `Тестов к перепривязке: ${oldTests.length}\n\n` +
     `Файлы НЕ перечитываются — только перезаписываются пути и сохраняется XDataBase.json.`,
@@ -527,47 +538,47 @@ async function changeDataRepo(newRepo){
 
   showLoading('Перепривязка...');
   try {
-    // 1. DB.repos
     if (DB.repos && DB.repos.length){
-      for (const r of DB.repos) r.repo = newRepo;
-      // объединяем в один (на случай если их было несколько)
+      for (const r of DB.repos) r.repo = realRepo;
       const groups = new Set();
       for (const r of DB.repos) (r.groups || []).forEach(g => groups.add(g));
-      DB.repos = [{ repo: newRepo, groups: Array.from(groups) }];
+      DB.repos = [{ repo: realRepo, groups: Array.from(groups) }];
     } else {
-      DB.repos = [{ repo: newRepo, groups: [] }];
+      DB.repos = [{ repo: realRepo, groups: [] }];
     }
 
-    // 2. DB.tests
     for (const tid of Object.keys(DB.tests || {})){
-      DB.tests[tid].repo = newRepo;
+      DB.tests[tid].repo = realRepo;
+      DB.tests[tid].prefix = prefix || undefined;
+      if (prefix && DB.tests[tid].file && !DB.tests[tid].file.startsWith(prefix + '/')){
+        DB.tests[tid].file = prefix + '/' + DB.tests[tid].file;
+      }
+      if (prefix && Array.isArray(DB.tests[tid].parts)){
+        DB.tests[tid].parts = DB.tests[tid].parts.map(p => p.startsWith(prefix + '/') ? p : prefix + '/' + p);
+      }
     }
 
-    // 3. MANIFEST
     MANIFEST = MANIFEST || {};
-    MANIFEST.dataRepos = [{ repo: newRepo, bytes: 0, files: 0 }];
-    MANIFEST.activeDataRepo = newRepo;
+    MANIFEST.dataRepos = [{ repo: realRepo, prefix: prefix || '', bytes: 0, files: 0 }];
+    MANIFEST.activeDataRepo = realRepo;
 
-    // Переносим группы из старого manifest, если были
     if (MANIFEST.groups){
       const allGroups = new Set();
       for (const repo of Object.keys(MANIFEST.groups)){
         (MANIFEST.groups[repo] || []).forEach(g => allGroups.add(g));
       }
       MANIFEST.groups = {};
-      MANIFEST.groups[newRepo] = Array.from(allGroups);
+      MANIFEST.groups[realRepo] = Array.from(allGroups).map(g => prefix && !g.startsWith(prefix + '/') ? prefix + '/' + g : g);
     }
     if (MANIFEST.activeGroup){
       const firstActive = Object.values(MANIFEST.activeGroup)[0];
       MANIFEST.activeGroup = {};
-      if (firstActive) MANIFEST.activeGroup[newRepo] = firstActive;
+      if (firstActive) MANIFEST.activeGroup[realRepo] = prefix && !firstActive.startsWith(prefix + '/') ? prefix + '/' + firstActive : firstActive;
     }
 
-    // 4. Ветка
-    const br = await detectDefaultBranch(newRepo);
+    const br = await detectDefaultBranch(realRepo);
     if (br) DB.rawBranch = br; else DB.rawBranch = DB.rawBranch || 'main';
 
-    // 5. Сохраняем XDataBase.json
     await queueSaveChain();
     saveManifest();
     renderTree();
@@ -575,7 +586,7 @@ async function changeDataRepo(newRepo){
 
     const count = Object.keys(DB.tests || {}).length;
     const branchNote = br ? `\nВетка: ${br}` : '';
-    await uiAlert('Готово', `Все ${count} тест(ов) перепривязано на «${newRepo}».${branchNote}\n\nНажмите «Проверка целостности», чтобы убедиться, что raw-ссылки доступны.`);
+    await uiAlert('Готово', `Все ${count} тест(ов) перепривязано на «${realRepo}»${prefix ? ' (папка ' + prefix + ')' : ''}.${branchNote}\n\nНажмите «Проверка целостности», чтобы убедиться, что raw-ссылки доступны.`);
   } catch(e){
     await uiAlert('Ошибка', e.message);
   } finally {
@@ -583,20 +594,18 @@ async function changeDataRepo(newRepo){
   }
 }
 
-// «Перепривязать тесты» — теперь без чтения файлов
 async function rebindAllTests(){
   if (!DB) return;
   const tids = Object.keys(DB.tests || {});
   if (!tids.length){ await uiAlert('Перепривязка', 'В базе нет тестов.'); return; }
 
-  // Спрашиваем новый repo (по умолчанию — текущий activeDataRepo или первый из DB.repos)
   const currentRepo = (DB.repos && DB.repos[0] && DB.repos[0].repo) || MANIFEST?.activeDataRepo || '';
   const inputHTML = `
     <div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">
       Укажите data-репозиторий, куда перенесены файлы тестов:<br>
-      <code style="color:var(--accent);">owner/name</code>
+      <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/folder</code>
     </div>
-    <input type="text" class="setting-input" id="rebindRepoInput" value="${esc(currentRepo)}" placeholder="wwwdigital/abc123" style="margin-bottom:0;">
+    <input type="text" class="setting-input" id="rebindRepoInput" value="${esc(currentRepo)}" placeholder="owner/repo" style="margin-bottom:0;">
   `;
   const newRepo = await openModal({
     title: 'Перепривязать тесты',
@@ -605,7 +614,10 @@ async function rebindAllTests(){
       { text: 'Отмена', class: 'btn-dark', value: false },
       { text: 'Перепривязать', class: 'btn-accent', onClick: () => {
         const v = ($('rebindRepoInput')?.value || '').trim();
-        if (!/^[\w.-]+\/[\w.-]+$/.test(v)){ uiAlert('Ошибка', 'Формат: owner/name'); return false; }
+        if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
+          uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
+          return false;
+        }
         return v;
       }}
     ]
@@ -992,7 +1004,7 @@ function rebuildManifestFromDB() {
       if (!MANIFEST.groups[r.repo].includes(g)) MANIFEST.groups[r.repo].push(g);
     }
     if (!MANIFEST.dataRepos.find(x => x.repo === r.repo)) {
-      MANIFEST.dataRepos.push({ repo: r.repo, bytes: 0, files: 0 });
+      MANIFEST.dataRepos.push({ repo: r.repo, prefix: '', bytes: 0, files: 0 });
     }
   }
 }
@@ -1169,14 +1181,14 @@ async function ensureDataRepo(){
   let repos = MANIFEST.dataRepos || [];
   if (!repos.length){
     const r = await createRepo(randHex(10));
-    const entry = { repo: r.full_name, bytes: 0, files: 0 };
+    const entry = { repo: r.full_name, prefix: '', bytes: 0, files: 0 };
     repos.push(entry); MANIFEST.dataRepos = repos; MANIFEST.activeDataRepo = entry.repo;
     await saveManifest(); return entry.repo;
   }
   const active = repos.find(r => r.repo === MANIFEST.activeDataRepo) || repos[repos.length - 1];
   if (active.bytes >= LIMIT_REPO){
     const r = await createRepo(randHex(10));
-    const entry = { repo: r.full_name, bytes: 0, files: 0 };
+    const entry = { repo: r.full_name, prefix: '', bytes: 0, files: 0 };
     repos.push(entry); MANIFEST.activeDataRepo = entry.repo;
     await saveManifest(); return entry.repo;
   }
@@ -1186,15 +1198,18 @@ async function ensureDataRepo(){
 async function ensureGroup(repo){
   MANIFEST.groups = MANIFEST.groups || {};
   MANIFEST.activeGroup = MANIFEST.activeGroup || {};
+  const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
+  const prefix = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'') + '/' : '';
   let groupFile = MANIFEST.activeGroup[repo];
   if (!groupFile){
-    groupFile = randHex(10) + '.json';
+    groupFile = prefix + randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(groupFile);
     MANIFEST.activeGroup[repo] = groupFile;
     await ghPutFile(repo, groupFile, JSON.stringify([], null, 2), null, 'create group');
     return { repo, file: groupFile, entries: [] };
   }
+  if (prefix && !groupFile.startsWith(prefix)) groupFile = prefix + groupFile;
   let g;
   try { g = await ghGetFile(repo, groupFile); }
   catch(e){ throw new Error(`Не удалось прочитать group ${groupFile}: ${e.message}`); }
@@ -1240,21 +1255,24 @@ async function saveTest(test){
   const record = { id: test.id, title: test.title, raw: test.raw, questions };
   const { parts, files } = splitTestIfNeeded(record);
   const repo = await ensureDataRepo();
+  const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
+  const prefix = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'') + '/' : '';
   const group = await ensureGroup(repo);
   const errors = [];
-  for (const f of files){
+  const putFiles = files.map(f => ({ name: prefix + f.name, content: f.content }));
+  for (const f of putFiles){
     try {
       await ghPutFile(repo, f.name, f.content, null, 'save test');
       const entry = MANIFEST.dataRepos.find(r => r.repo === repo);
       if (entry){ entry.bytes += bytesOf(f.content); entry.files++; }
     } catch(e){ console.warn('save file failed', f.name, e); errors.push(f.name + ': ' + e.message); }
   }
-  const metaEntry = { id: test.id, title: test.title, file: parts ? parts[0] : files[0].name, parts: parts, questionCount: questions.length, bytes: files.reduce((a, f) => a + bytesOf(f.content), 0), updatedAt: Date.now() };
+  const metaEntry = { id: test.id, title: test.title, file: putFiles[0].name, parts: parts ? putFiles.map(f => f.name) : null, questionCount: questions.length, bytes: putFiles.reduce((a, f) => a + bytesOf(f.content), 0), updatedAt: Date.now() };
   const existingIdx = group.entries.findIndex(e => e.id === test.id);
   if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
   let groupStr = JSON.stringify(group.entries, null, 2);
   if (bytesOf(groupStr) > LIMIT_FILE){
-    const newGroupFile = randHex(10) + '.json';
+    const newGroupFile = prefix + randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(newGroupFile);
     MANIFEST.activeGroup[repo] = newGroupFile;
@@ -1264,7 +1282,7 @@ async function saveTest(test){
   } else {
     await ghPutFile(repo, group.file, groupStr, group.sha, 'update group');
   }
-  DB.tests[test.id] = { repo, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
+  DB.tests[test.id] = { repo, prefix: prefix ? prefix.replace(/\/$/,'') : undefined, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
   if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
   const repoObj = DB.repos.find(r => r.repo === repo);
   if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
@@ -1299,7 +1317,7 @@ async function loadTest(id){
       catch(e){ throw new Error('Часть повреждена: ' + p); }
     }
     result = { id: id, title: parts[0].title, questions: [], raw: [] };
-    for (const p of parts){ result.questions.push(...(p.questions || [])); if (p.raw) result.raw.push(...p.raw); }
+    for (const p of parts){ result.questions.push(...(p.questions || [])); if (Array.isArray(p.raw)) result.raw.push(...p.raw); else if (typeof p.raw === 'string' && p.raw) result.raw.push(p.raw); }
   }
   testCache.set(id, result);
   return result;
@@ -1408,11 +1426,11 @@ async function showStorageModal() {
   if (DB.repos && DB.repos.length > 0) {
     for (const r of DB.repos) {
       const repoInfo = (MANIFEST.dataRepos || []).find(x => x.repo === r.repo);
-      allRepos.push({ name: r.repo, type: 'Data (Шард)', files: repoInfo?.files || 0, bytes: repoInfo?.bytes || 0, maxBytes: LIMIT_REPO, groups: (r.groups || []).length });
+      allRepos.push({ name: r.repo, prefix: repoInfo?.prefix || '', type: 'Data (Шард)', files: repoInfo?.files || 0, bytes: repoInfo?.bytes || 0, maxBytes: LIMIT_REPO, groups: (r.groups || []).length });
     }
   }
   if (DB.chainRepo) {
-    allRepos.push({ name: DB.chainRepo, type: 'Chain', files: MANIFEST.chainFiles || 0, bytes: 0, maxBytes: LIMIT_REPO, groups: 0 });
+    allRepos.push({ name: DB.chainRepo, prefix: '', type: 'Chain', files: MANIFEST.chainFiles || 0, bytes: 0, maxBytes: LIMIT_REPO, groups: 0 });
   }
   if (!allRepos.length) {
     html += '<div class="hint" style="text-align:center;">Репозитории появятся после создания первого теста.</div>';
@@ -1421,11 +1439,12 @@ async function showStorageModal() {
       const pct = r.bytes ? (r.bytes / r.maxBytes * 100) : 0;
       let barClass = '';
       if (pct >= 90) barClass = 'bad'; else if (pct >= 70) barClass = 'warn';
+      const displayName = r.prefix ? r.name + '/' + r.prefix : r.name;
       html += `
         <div class="repo-row">
           <div class="repo-row-head">
             <div>
-              <div class="repo-name"><a href="https://github.com/${encodeURIComponent(r.name)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(r.name)}</a></div>
+              <div class="repo-name"><a href="https://github.com/${String(displayName).split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(displayName)}</a></div>
               <div class="repo-meta">${r.type} · ${r.files} файлов ${r.groups ? '· ' + r.groups + ' индексов' : ''}</div>
             </div>
             <div style="text-align:right;">
@@ -1450,12 +1469,15 @@ async function showStorageModal() {
           const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
           const val = await openModal({
             title: 'Сменить data-репозиторий',
-            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Новый <code style="color:var(--accent);">owner/name</code> data-репозитория (куда перенесены файлы тестов):</div><input type="text" class="setting-input" id="changeRepoInput" value="${esc(current)}" placeholder="wwwdigital/abc123" style="margin-bottom:0;">`,
+            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Новый <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/folder</code> data-репозитория:</div><input type="text" class="setting-input" id="changeRepoInput" value="${esc(current)}" placeholder="owner/repo" style="margin-bottom:0;">`,
             buttons: [
               { text: 'Отмена', class: 'btn-dark', value: false },
               { text: 'Применить', class: 'btn-accent', onClick: () => {
                 const v = ($('changeRepoInput')?.value || '').trim();
-                if (!/^[\w.-]+\/[\w.-]+$/.test(v)){ uiAlert('Ошибка', 'Формат: owner/name'); return false; }
+                if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
+                  uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
+                  return false;
+                }
                 return v;
               }}
             ]
