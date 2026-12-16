@@ -282,6 +282,7 @@ let currentPath = { ui: null, fi: null, ci: null, si: null };
 const LIMIT_FILE = 600 * 1024;
 const LIMIT_REPO = 900 * 1024 * 1024;
 const testCache = new Map();
+let loadingTimer = null;
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -303,8 +304,22 @@ function splitRepoPath(full){
 }
 
 function showMsg(el, text, ok){ if(!el) return; el.innerHTML = (ok?ICONS.ok:ICONS.err) + '<span>' + esc(text) + '</span>'; el.className = 'status-msg ' + (ok?'ok':'err'); }
-function showLoading(t='Сохранение в GitHub...'){ $('loadingOverlay').querySelector('.loading-text').textContent = t; $('loadingOverlay').classList.add('show'); }
-function hideLoading(){ $('loadingOverlay').classList.remove('show'); }
+function showLoading(t='Сохранение в GitHub...'){
+  const el = $('loadingOverlay');
+  if (!el) return;
+  el.querySelector('.loading-text').textContent = t;
+  el.classList.add('show');
+  clearTimeout(loadingTimer);
+  loadingTimer = setTimeout(() => {
+    hideLoading();
+    console.warn('Loading overlay auto-hidden by timeout');
+  }, 30000);
+}
+function hideLoading(){
+  clearTimeout(loadingTimer);
+  const el = $('loadingOverlay');
+  if (el) el.classList.remove('show');
+}
 
 const ICONS = {
   uni: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path></svg>',
@@ -518,7 +533,99 @@ async function validateTestRaw(repo, branch, file){
 }
 
 /* ============================================================
-   CHANGE DATA REPO + REBIND (без чтения файлов)
+   AUTO-REPAIR SHARD PATHS (шард/X/... → шард/...)
+   ============================================================ */
+function findBrokenShardTests(){
+  if (!DB || !DB.tests) return [];
+  const broken = [];
+  for (const tid of Object.keys(DB.tests)){
+    const t = DB.tests[tid];
+    const paths = [];
+    if (t.file) paths.push(t.file);
+    if (Array.isArray(t.parts)) paths.push(...t.parts);
+    for (const p of paths){
+      if (/^[^\/]+\/X\//.test(p)){ broken.push(tid); break; }
+    }
+  }
+  return broken;
+}
+
+async function repairShardPaths({ silent = false } = {}){
+  const broken = findBrokenShardTests();
+  if (!broken.length){
+    if (!silent) await uiAlert('Починка путей', 'Проблем не найдено: шарды лежат в корне.');
+    return 0;
+  }
+  if (!silent){
+    const ok = await uiConfirm(
+      'Починка путей шардов',
+      `Найдено тестов с путём вида «шард/X/...»: ${broken.length}.\n\n` +
+      `Будет убрано лишнее «X/» из путей. Файлы в GitHub будут переименованы (новый путь + удаление старого).\n\nПродолжить?`,
+      'Починить',
+      false
+    );
+    if (!ok) return 0;
+  }
+
+  showLoading('Починка путей шардов...');
+  let fixed = 0;
+  const errors = [];
+
+  for (const tid of broken){
+    const t = DB.tests[tid];
+    const oldPaths = [];
+    if (t.file) oldPaths.push(t.file);
+    if (Array.isArray(t.parts)) oldPaths.push(...t.parts);
+    const newPaths = oldPaths.map(p => p.replace(/^([^\/]+)\/X\//, '$1/'));
+
+    for (let i = 0; i < oldPaths.length; i++){
+      const oldP = oldPaths[i];
+      const newP = newPaths[i];
+      if (oldP === newP) continue;
+      try {
+        const f = await ghGetFile(t.repo, oldP);
+        if (!f.content) throw new Error('файл не найден: ' + oldP);
+        await ghPutFile(t.repo, newP, f.content, null, 'repair shard path');
+        await ghDeleteFile(t.repo, oldP, f.sha);
+      } catch (e){
+        errors.push(`${tid}: ${oldP} → ${newP}: ${e.message}`);
+        continue;
+      }
+    }
+
+    if (t.file) t.file = t.file.replace(/^([^\/]+)\/X\//, '$1/');
+    if (Array.isArray(t.parts)) t.parts = t.parts.map(p => p.replace(/^([^\/]+)\/X\//, '$1/'));
+    fixed++;
+  }
+
+  for (const repoObj of (DB.repos || [])){
+    repoObj.groups = (repoObj.groups || []).map(g => g.replace(/^([^\/]+)\/X\//, '$1/'));
+  }
+  if (MANIFEST && MANIFEST.groups){
+    for (const repo of Object.keys(MANIFEST.groups)){
+      MANIFEST.groups[repo] = MANIFEST.groups[repo].map(g => g.replace(/^([^\/]+)\/X\//, '$1/'));
+    }
+  }
+  if (MANIFEST && MANIFEST.activeGroup){
+    for (const repo of Object.keys(MANIFEST.activeGroup)){
+      MANIFEST.activeGroup[repo] = MANIFEST.activeGroup[repo].replace(/^([^\/]+)\/X\//, '$1/');
+    }
+  }
+
+  saveManifest();
+  await queueSaveChain();
+  hideLoading();
+
+  if (errors.length){
+    await uiAlert('Починка завершена с ошибками', `Исправлено: ${fixed}\nОшибок: ${errors.length}\n\n` + errors.slice(0, 10).join('\n'));
+  } else if (!silent){
+    await uiAlert('Готово', `Исправлено тестов: ${fixed}. Пути шардов теперь в корне.`);
+  }
+  return fixed;
+}
+
+/* ============================================================
+   CHANGE DATA REPO + REBIND
    ============================================================ */
 async function changeDataRepo(newRepo){
   if (!DB) return;
@@ -585,7 +692,10 @@ async function changeDataRepo(newRepo){
     const br = await detectDefaultBranch(realRepo);
     if (br) DB.rawBranch = br; else DB.rawBranch = DB.rawBranch || 'main';
 
-    await queueSaveChain();
+    await Promise.race([
+      queueSaveChain(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('Таймаут сохранения XDataBase.json (30с)')), 30000))
+    ]);
     saveManifest();
     renderTree();
     refreshSelects({ keep: true });
@@ -613,23 +723,30 @@ async function rebindAllTests(){
     </div>
     <input type="text" class="setting-input" id="rebindRepoInput" value="${esc(currentRepo)}" placeholder="owner/repo" style="margin-bottom:0;">
   `;
-  const newRepo = await openModal({
-    title: 'Перепривязать тесты',
-    bodyHTML: inputHTML,
-    buttons: [
-      { text: 'Отмена', class: 'btn-dark', value: false },
-      { text: 'Перепривязать', class: 'btn-accent', onClick: () => {
-        const v = ($('rebindRepoInput')?.value || '').trim();
-        if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
-          uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
-          return false;
-        }
-        return v;
-      }}
-    ]
-  });
-  if (!newRepo) return;
-  await changeDataRepo(newRepo);
+  try {
+    const newRepo = await openModal({
+      title: 'Перепривязать тесты',
+      bodyHTML: inputHTML,
+      buttons: [
+        { text: 'Отмена', class: 'btn-dark', value: false },
+        { text: 'Перепривязать', class: 'btn-accent', onClick: () => {
+          const v = ($('rebindRepoInput')?.value || '').trim();
+          if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
+            uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
+            return false;
+          }
+          return v;
+        }}
+      ]
+    });
+    if (!newRepo) return;
+    await changeDataRepo(newRepo);
+  } catch(e){
+    hideLoading();
+    await uiAlert('Ошибка перепривязки', e.message);
+  } finally {
+    hideLoading();
+  }
 }
 
 /* ============================================================
@@ -1025,6 +1142,24 @@ function countTestRefs(tid) {
   return n;
 }
 
+function validateCurrentPath(){
+  if (!DB) return;
+  const cp = currentPath || {};
+  if (cp.ui !== null && cp.ui !== undefined && !DB.universities[cp.ui]) { currentPath = { ui: null, fi: null, ci: null, si: null }; return; }
+  if (cp.ui !== null && cp.ui !== undefined) {
+    const u = DB.universities[cp.ui];
+    if (cp.fi !== null && cp.fi !== undefined && !(u.faculties && u.faculties[cp.fi])) { currentPath = { ui: cp.ui, fi: null, ci: null, si: null }; return; }
+    if (cp.fi !== null && cp.fi !== undefined) {
+      const f = u.faculties[cp.fi];
+      if (cp.ci !== null && cp.ci !== undefined && !(f.courses && f.courses[cp.ci])) { currentPath = { ui: cp.ui, fi: cp.fi, ci: null, si: null }; return; }
+      if (cp.ci !== null && cp.ci !== undefined) {
+        const c = f.courses[cp.ci];
+        if (cp.si !== null && cp.si !== undefined && !(c.subjects && c.subjects[cp.si])) { currentPath = { ui: cp.ui, fi: cp.fi, ci: cp.ci, si: null }; return; }
+      }
+    }
+  }
+}
+
 async function loadChain(){
   CHAIN = [];
   const first = await ghGetFile(cfg.siteRepo, 'X/XDataBase.json');
@@ -1078,6 +1213,17 @@ async function loadChain(){
     }
   }
   if (cleaned) { console.log('Очищены тесты-призраки'); await queueSaveChain(); }
+
+  // Автопочинка путей шардов: шард/X/... → шард/...
+  try {
+    const broken = findBrokenShardTests();
+    if (broken.length) {
+      console.log('Найдены тесты с путём шард/X/...:', broken.length);
+      await repairShardPaths({ silent: true });
+    }
+  } catch(e){ console.warn('repairShardPaths failed:', e); }
+
+  validateCurrentPath();
   await saveManifest();
   return DB;
 }
@@ -1125,7 +1271,7 @@ async function saveChain(){
   if (!DB) throw new Error('DB не загружена');
   const first = CHAIN[0];
   const firstRepo = cfg.siteRepo;
-  const firstData = { siteTitle: DB.siteTitle, universities: DB.universities, repos: DB.repos, tests: DB.tests, rawBranch: DB.rawBranch || 'main' };
+  const firstData = { siteTitle: DB.siteTitle, universities: DB.universities, repos: DB.repos, tests: DB.tests, rawBranch: DB.rawBranch || 'main', chainRepo: DB.chainRepo || null };
   let firstStr = JSON.stringify(firstData, null, 2);
   if (bytesOf(firstStr) <= LIMIT_FILE){
     firstData.next = null;
@@ -1265,7 +1411,7 @@ async function saveTest(test){
   const prefix = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'') + '/' : '';
   const group = await ensureGroup(repo);
   const errors = [];
-  const putFiles = files.map(f => ({ name: prefix + f.name, content: f.content }));
+  const putFiles = files.map(f => ({ name: prefix + f.name.replace(/^X\//, ''), content: f.content }));
   for (const f of putFiles){
     try {
       await ghPutFile(repo, f.name, f.content, null, 'save test');
@@ -1469,6 +1615,7 @@ async function showStorageModal() {
     bodyStyle: 'max-height: 70vh; overflow-y: auto; padding-right: 8px;',
     buttons: [
       { text: 'Проверка целостности', class: 'btn-dark', onClick: async () => { await checkIntegrity(); }},
+      { text: 'Починить пути шардов', class: 'btn-dark', onClick: async () => { await repairShardPaths({ silent: false }); }},
       { text: 'Перепривязать тесты', class: 'btn-accent', onClick: async () => { await rebindAllTests(); }},
       { text: 'Сменить репозиторий', class: 'btn-dark', onClick: async () => {
           const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
@@ -1551,7 +1698,7 @@ async function checkIntegrity() {
   }
   let msg = '';
   if (errors.length) { msg += `Структурных проблем: ${errors.length}\n` + errors.slice(0, 10).join('\n'); if (errors.length > 10) msg += `\n... и ещё ${errors.length - 10}`; msg += '\n\n'; }
-  if (rawErrors.length) { msg += `RAW-проблем (404): ${rawErrors.length}\n` + rawErrors.slice(0, 10).join('\n'); if (rawErrors.length > 10) msg += `\n... и ещё ${rawErrors.length - 10}`; msg += '\n\nРекомендуется нажать «Сменить репозиторий» и указать актуальный data-репозиторий.'; }
+  if (rawErrors.length) { msg += `RAW-проблем (404): ${rawErrors.length}\n` + rawErrors.slice(0, 10).join('\n'); if (rawErrors.length > 10) msg += `\n... и ещё ${rawErrors.length - 10}`; msg += '\n\nРекомендуется нажать «Починить пути шардов» или «Сменить репозиторий».'; }
   await uiAlert('Найдены ошибки', msg);
 }
 
