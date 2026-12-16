@@ -53,21 +53,21 @@
   "tests": {
     "t-mxez9gql-8xmb67ucvj": {
       "repo": "wwwdigital/Consultant",
-      "file": "X/65b157a04dbf.json",
+      "file": "31d2156b6b/X/65b157a04dbf.json",
       "parts": null,
       "title": "Аттестация 26.11.2026",
       "questionCount": 150,
       "bytes": 96437,
-      "prefix": "X"
+      "prefix": "31d2156b6b"
     },
     "t-mxezah6y-ejtbeuhwm8": {
       "repo": "wwwdigital/Consultant",
-      "file": "X/c2a70646c0c5p1.json",
+      "file": "31d2156b6b/X/c2a70646c0c5p1.json",
       "parts": null,
       "title": "Экзамен: Зимняя сессия 2026",
       "questionCount": 1559,
       "bytes": 697567,
-      "prefix": "X"
+      "prefix": "31d2156b6b"
     }
   },
   "rawBranch": "main",
