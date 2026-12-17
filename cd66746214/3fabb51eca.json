@@ -11,5 +11,24 @@
     "questionCount": 150,
     "bytes": 96430,
     "updatedAt": 1797546913590
+  },
+  {
+    "id": "NSjCQ5dtOt4i8",
+    "title": "Зимняя сессия: 2026",
+    "file": "cd66746214/3faf9bfb1cdcp1.json",
+    "parts": [
+      "cd66746214/3faf9bfb1cdcp1.json",
+      "cd66746214/3faf9bfb1cdcp2.json",
+      "cd66746214/3faf9bfb1cdcp3.json"
+    ],
+    "blobs": [],
+    "fileSizes": {
+      "cd66746214/3faf9bfb1cdcp1.json": 511730,
+      "cd66746214/3faf9bfb1cdcp2.json": 511898,
+      "cd66746214/3faf9bfb1cdcp3.json": 179992
+    },
+    "questionCount": 1559,
+    "bytes": 1203620,
+    "updatedAt": 1797546972059
   }
 ]
