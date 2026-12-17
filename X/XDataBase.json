@@ -54,6 +54,19 @@
       "title": "Зимняя сессия: 2026",
       "questionCount": 1559,
       "bytes": 1203620
+    },
+    "E6RoWsH8q6Uxw": {
+      "repo": "wwwdigital/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/47f5b98de791.json",
+      "parts": null,
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/47f5b98de791.json": 96430
+      },
+      "title": "Аттестация: 26.11.2026",
+      "questionCount": 150,
+      "bytes": 96430
     }
   },
   "rawBranch": "main",
