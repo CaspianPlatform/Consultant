@@ -281,6 +281,7 @@ let DB = null, CHAIN = [], MANIFEST = null;
 let currentPath = { ui: null, fi: null, ci: null, si: null };
 const LIMIT_FILE = 600 * 1024;
 const LIMIT_REPO = 900 * 1024 * 1024;
+const LIMIT_SHARD = 600 * 1024;
 const testCache = new Map();
 let loadingTimer = null;
 
@@ -533,8 +534,7 @@ async function validateTestRaw(repo, branch, file){
 }
 
 /* ============================================================
-   MANUAL REPAIR SHARD PATHS (только по кнопке)
-   После шарда — только <file>.json
+   SHARD HELPERS
    ============================================================ */
 function normalizeShardPath(p){
   if (!p) return p;
@@ -546,6 +546,44 @@ function normalizeShardPath(p){
     return parts[0] + '/' + last;
   }
   return s;
+}
+
+function shardFromPath(p){
+  if (!p) return '';
+  const parts = String(p).replace(/\\/g, '/').split('/').filter(Boolean);
+  return parts.length > 1 ? parts[0] : '';
+}
+
+function shardBytes(repo, shard){
+  let total = 0;
+  for (const tid of Object.keys(DB.tests || {})){
+    const t = DB.tests[tid];
+    if (t.repo !== repo) continue;
+    const sh = t.prefix || shardFromPath(t.file || '');
+    if (sh === shard) total += t.bytes || 0;
+  }
+  return total;
+}
+
+function ensureShardForRepo(repo){
+  if (!MANIFEST) MANIFEST = {};
+  MANIFEST.dataRepos = MANIFEST.dataRepos || [];
+  let info = MANIFEST.dataRepos.find(r => r.repo === repo);
+  if (!info){
+    info = { repo, prefix: randHex(10), bytes: 0, files: 0 };
+    MANIFEST.dataRepos.push(info);
+  }
+  if (!info.prefix){
+    const tWithPrefix = Object.values(DB.tests || {}).find(t => t.repo === repo && t.prefix);
+    info.prefix = tWithPrefix && tWithPrefix.prefix
+      ? String(tWithPrefix.prefix).split('/').filter(Boolean)[0]
+      : randHex(10);
+  }
+  if (shardBytes(repo, info.prefix) >= LIMIT_SHARD){
+    info.prefix = randHex(10);
+  }
+  saveManifest();
+  return info.prefix;
 }
 
 function findBrokenShardTests(){
@@ -1258,7 +1296,8 @@ function rebuildManifestFromDB() {
       if (!MANIFEST.groups[r.repo].includes(g)) MANIFEST.groups[r.repo].push(g);
     }
     if (!MANIFEST.dataRepos.find(x => x.repo === r.repo)) {
-      MANIFEST.dataRepos.push({ repo: r.repo, prefix: '', bytes: 0, files: 0 });
+      const tWithPrefix = Object.values(DB.tests || {}).find(t => t.repo === r.repo && t.prefix);
+      MANIFEST.dataRepos.push({ repo: r.repo, prefix: tWithPrefix ? tWithPrefix.prefix : '', bytes: 0, files: 0 });
     }
   }
 }
@@ -1344,8 +1383,6 @@ async function loadChain(){
     }
   }
   if (cleaned) { console.log('Очищены тесты-призраки'); await queueSaveChain(); }
-
-  // Автопочинка путей шардов ОТКЛЮЧЕНА — только по кнопке.
 
   validateCurrentPath();
   await saveManifest();
@@ -1457,14 +1494,14 @@ async function ensureDataRepo(){
   let repos = MANIFEST.dataRepos || [];
   if (!repos.length){
     const r = await createRepo(randHex(10));
-    const entry = { repo: r.full_name, prefix: '', bytes: 0, files: 0 };
+    const entry = { repo: r.full_name, prefix: randHex(10), bytes: 0, files: 0 };
     repos.push(entry); MANIFEST.dataRepos = repos; MANIFEST.activeDataRepo = entry.repo;
     await saveManifest(); return entry.repo;
   }
   const active = repos.find(r => r.repo === MANIFEST.activeDataRepo) || repos[repos.length - 1];
   if (active.bytes >= LIMIT_REPO){
     const r = await createRepo(randHex(10));
-    const entry = { repo: r.full_name, prefix: '', bytes: 0, files: 0 };
+    const entry = { repo: r.full_name, prefix: randHex(10), bytes: 0, files: 0 };
     repos.push(entry); MANIFEST.activeDataRepo = entry.repo;
     await saveManifest(); return entry.repo;
   }
@@ -1474,11 +1511,10 @@ async function ensureDataRepo(){
 async function ensureGroup(repo){
   MANIFEST.groups = MANIFEST.groups || {};
   MANIFEST.activeGroup = MANIFEST.activeGroup || {};
-  const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
-  const shard = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'').split('/').filter(Boolean)[0] : '';
+  const shard = ensureShardForRepo(repo);
   let groupFile = MANIFEST.activeGroup[repo];
   if (!groupFile){
-    groupFile = shard ? shard + '/' + randHex(10) + '.json' : randHex(10) + '.json';
+    groupFile = shard + '/' + randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(groupFile);
     MANIFEST.activeGroup[repo] = groupFile;
@@ -1531,13 +1567,12 @@ async function saveTest(test){
   const record = { id: test.id, title: test.title, raw: test.raw, questions };
   const { parts, files } = splitTestIfNeeded(record);
   const repo = await ensureDataRepo();
-  const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
-  const shard = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'').split('/').filter(Boolean)[0] : '';
+  const shard = ensureShardForRepo(repo);
   const group = await ensureGroup(repo);
   const errors = [];
   const putFiles = files.map(f => {
     const base = String(f.name).replace(/\\/g, '/').replace(/^\/+/, '').split('/').filter(Boolean).pop();
-    const name = shard ? shard + '/' + base : base;
+    const name = shard + '/' + base;
     return { name, content: f.content };
   });
   for (const f of putFiles){
@@ -1552,7 +1587,8 @@ async function saveTest(test){
   if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
   let groupStr = JSON.stringify(group.entries, null, 2);
   if (bytesOf(groupStr) > LIMIT_FILE){
-    const newGroupFile = shard ? shard + '/' + randHex(10) + '.json' : randHex(10) + '.json';
+    const newShard = ensureShardForRepo(repo);
+    const newGroupFile = newShard + '/' + randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(newGroupFile);
     MANIFEST.activeGroup[repo] = newGroupFile;
@@ -1562,7 +1598,7 @@ async function saveTest(test){
   } else {
     await ghPutFile(repo, group.file, groupStr, group.sha, 'update group');
   }
-  DB.tests[test.id] = { repo, prefix: shard || undefined, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
+  DB.tests[test.id] = { repo, prefix: shard, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
   if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
   const repoObj = DB.repos.find(r => r.repo === repo);
   if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
@@ -2187,6 +2223,10 @@ async function cloneTestDeep(oldTid, suffix = ' (копия)') {
   const questions = src.questions && src.questions.length
     ? JSON.parse(JSON.stringify(src.questions))
     : parseRawSmart(cleanRaw(src.raw || ''));
+
+  const repo = await ensureDataRepo();
+  ensureShardForRepo(repo);
+
   const raw = buildRawFromQuestions(questions);
   await saveTest({ id: newId, title: newTitle, raw: raw.split('\n'), questions });
   return newId;
