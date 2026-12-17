@@ -138,9 +138,10 @@
   .fm-crumbs{padding:11px 17px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}.fm-crumb{color:var(--accent);cursor:pointer;font-weight:650}.fm-crumb:hover{text-decoration:underline}.fm-crumb.current{color:var(--text);cursor:default}
   .fm-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;flex:1;min-height:0}.fm-files{min-width:0;overflow:auto;padding:12px 14px}.fm-side{border-left:1px solid var(--border);padding:16px;overflow:auto;background:#101010}.fm-side h3{font-size:13px;margin-bottom:12px}.fm-side-empty{color:var(--muted);font-size:12px;line-height:1.5;padding:20px 4px;text-align:center}.fm-file{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid transparent;border-radius:9px;cursor:pointer}.fm-file:hover{background:var(--panel2);border-color:var(--border)}.fm-file.selected{background:rgba(74,158,255,.1);border-color:rgba(74,158,255,.55)}.fm-file>svg{color:var(--accent)}.fm-file-name{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm-file-meta{font-size:11px;color:var(--muted);margin-top:3px}.fm-file-size{font-size:11px;color:var(--muted);white-space:nowrap}.fm-check{accent-color:var(--accent);width:15px;height:15px}
   .fm-status{padding:8px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.fm-empty{padding:50px 15px;text-align:center;color:var(--muted);font-size:13px}.fm-editor{width:min(1000px,96vw);height:min(86vh,760px);background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}.fm-codewrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#0d0d0d;display:grid;grid-template-columns:48px minmax(0,1fr)}.fm-gutter{overflow:hidden;text-align:right;padding:16px 9px 16px 0;color:#586575;background:#101318;border-right:1px solid #252b34;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;user-select:none}.fm-codearea{position:relative;min-width:0;min-height:0;overflow:hidden}.fm-highlight,.fm-codearea textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:16px;border:0;border-radius:0;white-space:pre;overflow:auto;tab-size:2;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:normal}.fm-highlight{pointer-events:none;color:#dce7f5;background:transparent}.fm-highlight code{font:inherit}.fm-codearea textarea{resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;outline:none;z-index:2;overflow:auto}.fm-codearea textarea::selection{background:rgba(74,158,255,.32);-webkit-text-fill-color:transparent}.fm-token-key{color:#82b6ff}.fm-token-string{color:#9bd58b}.fm-token-number{color:#e6b673}.fm-token-bool{color:#d39bff}.fm-token-punct{color:#9aa8b8}.fm-editor-head,.fm-editor-foot{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}.fm-editor-foot{border-top:1px solid var(--border);border-bottom:0}.fm-editor-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm-side-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #252525;font-size:11px}.fm-side-row span:first-child{color:var(--muted)}.fm-side-row span:last-child{text-align:right;word-break:break-all}
-  .fm-editor-kicker{font-size:9px;letter-spacing:1.5px;color:var(--accent);font-weight:800;margin-bottom:3px}.fm-json-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--border);background:var(--panel2)}.fm-json-tools[hidden]{display:none}.fm-json-tools .fm-btn{min-height:36px}.fm-json-result{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}.fm-json-result.ok{color:#69d69b}.fm-json-result.bad{color:#ff7770}.fm-codewrap{overscroll-behavior:contain}.fm-editor-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .fm-editor-kicker{font-size:9px;letter-spacing:1.5px;color:var(--accent);font-weight:800;margin-bottom:3px}.fm-json-tools{display:grid;grid-template-columns:minmax(170px,.8fr) minmax(0,2fr) auto;align-items:end;gap:14px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--panel2)}.fm-json-tools[hidden]{display:none}.fm-json-view-switch,.fm-json-action-group{display:flex;flex-direction:column;gap:7px;min-width:0}.fm-tools-label{font-size:9px;font-weight:800;letter-spacing:1.15px;color:var(--muted);padding-left:2px}.fm-json-tools .fm-btn{min-height:38px}.fm-json-tools .fm-btn svg{width:16px;height:16px;flex:none}.fm-json-tools .fm-view-primary{min-height:42px;border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 11%,var(--panel));color:var(--text);font-weight:750}.fm-json-tools .fm-view-primary[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}.fm-json-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.fm-json-action-grid .fm-btn{padding:8px 9px}.fm-json-result-wrap{display:flex;align-items:center;justify-content:flex-end;min-height:38px}.fm-json-result{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--border);border-radius:999px;background:var(--panel);font-size:10px;color:var(--muted);white-space:nowrap}.fm-json-result.ok{color:#69d69b;border-color:rgba(105,214,155,.3);background:rgba(105,214,155,.07)}.fm-json-result.bad{color:#ff7770;border-color:rgba(255,119,112,.3);background:rgba(255,119,112,.07)}.fm-codewrap{overscroll-behavior:contain}.fm-editor-foot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
   .fm-human-view{flex:1;min-height:0;overflow:auto;padding:14px;background:#0d0d0d;color:var(--text)}.fm-human-view[hidden]{display:none}.fm-human-empty{padding:28px 14px;text-align:center;color:var(--muted)}.fm-human-group{border:1px solid var(--border);border-radius:11px;margin:0 0 10px;background:rgba(255,255,255,.015);overflow:hidden}.fm-human-group>summary{padding:12px 13px;cursor:pointer;font-size:13px;font-weight:750;list-style:none;display:flex;align-items:center;gap:8px}.fm-human-group>summary::-webkit-details-marker{display:none}.fm-human-group>summary:before{content:"›";color:var(--accent);font-size:19px;line-height:12px;transform:rotate(0);transition:transform .15s}.fm-human-group[open]>summary:before{transform:rotate(90deg)}.fm-human-count{margin-left:auto;color:var(--muted);font-size:10px;font-weight:500}.fm-human-fields{padding:0 12px 12px;display:grid;gap:9px}.fm-human-field{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);align-items:center;gap:10px}.fm-human-label{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.fm-human-input{width:100%;min-width:0;margin:0!important;padding:9px 10px!important;border:1px solid var(--border)!important;border-radius:8px!important;background:var(--panel2)!important;color:var(--text)!important;font:inherit!important;font-size:13px!important}.fm-human-input:focus{outline:1px solid var(--accent);border-color:var(--accent)!important}.fm-human-bool{display:flex;align-items:center;gap:8px;font-size:12px}.fm-human-bool input{width:19px;height:19px;accent-color:var(--accent)}.fm-human-null{font-size:11px;color:var(--muted);font-style:italic}.fm-human-scalar{display:flex;gap:6px;align-items:center}.fm-human-index{font-size:10px;color:var(--muted);min-width:20px}.fm-human-hint{font-size:11px;color:var(--muted);margin:0 0 12px;line-height:1.45}
-  @media(max-width:760px){.fm-overlay{padding:0}.fm-window{height:100dvh;height:100svh;width:100%;border-radius:0;border:0}.fm-main{grid-template-columns:1fr}.fm-side{display:none}.fm-toolbar{padding:9px}.fm-select{min-width:100%;width:100%}.fm-toolbar .fm-search{order:2;flex-basis:100%}.fm-toolbar .fm-btn{flex:1;padding:9px 6px;font-size:11px}.fm-head{padding:12px}.fm-file{padding:12px 8px}.fm-editor{width:100%;height:100dvh;height:100svh;border-radius:0;border:0}.fm-editor-head{padding:10px 12px;min-height:56px}.fm-editor-title{font-size:12px;max-width:calc(100vw - 90px)}.fm-json-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}.fm-json-tools .fm-btn{width:100%;min-height:40px;font-size:12px}.fm-json-result{grid-column:1/-1;margin:0;padding:3px 2px;white-space:normal}.fm-codewrap{grid-template-columns:36px minmax(0,1fr)}.fm-gutter{padding:12px 6px 12px 0;font-size:12px}.fm-highlight,.fm-codearea textarea{padding:12px;font-size:13px;line-height:1.65;tab-size:2}.fm-editor-foot{padding:9px 10px;gap:8px;align-items:stretch;flex-direction:column}.fm-editor-foot>span{font-size:10px!important;line-height:1.35}.fm-editor-foot>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.fm-editor-foot .fm-btn{min-height:42px;font-size:13px}.fm-status{font-size:10px}}
+  @media(min-width:761px) and (max-width:980px){.fm-json-tools{grid-template-columns:1fr 2fr}.fm-json-result-wrap{grid-column:1/-1;justify-content:flex-start}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:760px){.fm-overlay{padding:0}.fm-window{height:100dvh;height:100svh;width:100%;border-radius:0;border:0}.fm-main{grid-template-columns:1fr}.fm-side{display:none}.fm-toolbar{padding:9px}.fm-select{min-width:100%;width:100%}.fm-toolbar .fm-search{order:2;flex-basis:100%}.fm-toolbar .fm-btn{flex:1;padding:9px 6px;font-size:11px}.fm-head{padding:12px}.fm-file{padding:12px 8px}.fm-editor{width:100%;height:100dvh;height:100svh;border-radius:0;border:0}.fm-editor-head{padding:10px 12px;min-height:56px}.fm-editor-title{font-size:12px;max-width:calc(100vw - 90px)}.fm-json-tools{display:grid;grid-template-columns:1fr;gap:11px;padding:10px}.fm-json-view-switch,.fm-json-action-group{gap:6px}.fm-json-tools .fm-btn{width:100%;min-height:42px;font-size:12px}.fm-json-tools .fm-view-primary{min-height:44px}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fm-json-action-grid .fm-btn{justify-content:flex-start;padding:9px 10px}.fm-json-result-wrap{justify-content:flex-start;min-height:0}.fm-json-result{margin:0;padding:7px 10px;white-space:normal}.fm-codewrap{grid-template-columns:36px minmax(0,1fr)}.fm-gutter{padding:12px 6px 12px 0;font-size:12px}.fm-highlight,.fm-codearea textarea{padding:12px;font-size:13px;line-height:1.65;tab-size:2}.fm-editor-foot{padding:9px 10px;gap:8px;align-items:stretch;flex-direction:column}.fm-editor-foot>span{font-size:10px!important;line-height:1.35}.fm-editor-foot>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.fm-editor-foot .fm-btn{min-height:42px;font-size:13px}.fm-status{font-size:10px}}
 
 </style>
 </head>
@@ -294,7 +295,22 @@
     <div class="fm-status"><span id="fmStatus">Готово</span><span id="fmCount"></span></div>
   </section>
 </div>
-<div class="fm-overlay" id="fmEditorOverlay" aria-hidden="true"><section class="fm-editor"><div class="fm-editor-head"><div style="min-width:0"><div class="fm-editor-kicker">XADMIN / JSON STUDIO</div><div class="fm-editor-title" id="fmEditorTitle">Редактор</div></div><button class="fm-icon-btn" id="fmEditorClose" aria-label="Закрыть">×</button></div><div class="fm-json-tools" id="fmJsonTools" hidden><button class="fm-btn" id="fmJsonHuman" type="button" aria-pressed="false">Человеческий вид</button><button class="fm-btn" id="fmJsonFormat" type="button">Форматировать</button><button class="fm-btn" id="fmJsonValidate" type="button">Проверить</button><button class="fm-btn" id="fmJsonCopy" type="button">Копировать</button><button class="fm-btn" id="fmJsonWrap" type="button" aria-pressed="false">Перенос строк</button><span class="fm-json-result" id="fmJsonResult">JSON не проверен</span></div><div class="fm-human-view" id="fmHumanView" hidden aria-label="Человекочитаемое представление JSON"></div><div class="fm-codewrap"><div class="fm-gutter" id="fmEditorGutter">1</div><div class="fm-codearea"><pre class="fm-highlight" id="fmEditorHighlight"><code></code></pre><textarea id="fmEditorText" spellcheck="false" aria-label="Содержимое файла" wrap="off"></textarea></div></div><div class="fm-editor-foot"><span id="fmEditorHint" style="font-size:11px;color:var(--muted)">JSON будет проверен перед сохранением</span><div style="display:flex;gap:8px"><button class="fm-btn" id="fmEditorCancel">Отмена</button><button class="fm-btn primary" id="fmEditorSave">Сохранить</button></div></div></section></div>
+<div class="fm-overlay" id="fmEditorOverlay" aria-hidden="true"><section class="fm-editor"><div class="fm-editor-head"><div style="min-width:0"><div class="fm-editor-kicker">XADMIN / JSON STUDIO</div><div class="fm-editor-title" id="fmEditorTitle">Редактор</div></div><button class="fm-icon-btn" id="fmEditorClose" aria-label="Закрыть">×</button></div><div class="fm-json-tools" id="fmJsonTools" hidden>
+  <div class="fm-json-view-switch">
+    <span class="fm-tools-label">ПРЕДСТАВЛЕНИЕ</span>
+    <button class="fm-btn fm-view-primary" id="fmJsonHuman" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H17a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M8 8h8M8 12h5M8 16h7"/></svg>Человеческий вид</button>
+  </div>
+  <div class="fm-json-action-group">
+    <span class="fm-tools-label">ИНСТРУМЕНТЫ</span>
+    <div class="fm-json-action-grid">
+      <button class="fm-btn" id="fmJsonFormat" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/><path d="m17 10 3 2-3 2"/></svg>Форматировать</button>
+      <button class="fm-btn" id="fmJsonValidate" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M12 22a10 10 0 1 0-10-10"/></svg>Проверить</button>
+      <button class="fm-btn" id="fmJsonCopy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Копировать</button>
+      <button class="fm-btn" id="fmJsonWrap" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10a3 3 0 0 1 0 6h-2"/><path d="m8 15-3 3 3 3"/></svg>Перенос строк</button>
+    </div>
+  </div>
+  <div class="fm-json-result-wrap"><span class="fm-json-result" id="fmJsonResult">JSON не проверен</span></div>
+</div><div class="fm-human-view" id="fmHumanView" hidden aria-label="Человекочитаемое представление JSON"></div><div class="fm-codewrap"><div class="fm-gutter" id="fmEditorGutter">1</div><div class="fm-codearea"><pre class="fm-highlight" id="fmEditorHighlight"><code></code></pre><textarea id="fmEditorText" spellcheck="false" aria-label="Содержимое файла" wrap="off"></textarea></div></div><div class="fm-editor-foot"><span id="fmEditorHint" style="font-size:11px;color:var(--muted)">JSON будет проверен перед сохранением</span><div style="display:flex;gap:8px"><button class="fm-btn" id="fmEditorCancel">Отмена</button><button class="fm-btn primary" id="fmEditorSave">Сохранить</button></div></div></section></div>
 <div class="loading-overlay" id="loadingOverlay">
   <div class="spinner"></div>
   <div class="loading-text">Сохранение в GitHub...</div>
@@ -444,11 +460,8 @@ async function ghPutFile(repo, path, content, sha, message){
 
     if (res.ok) return res.json();
 
-    if (res.status === 409 && attempt < 2) {
-      console.warn(`Конфликт SHA для ${path}, попытка ${attempt + 1}.`);
-      sha = null;
-      await new Promise(r => setTimeout(r, 500));
-      continue;
+    if (res.status === 409) {
+      throw new Error(`Конфликт SHA для ${repo}/${path}. Файл изменился после чтения; автоматическая перезапись остановлена, чтобы не затереть чужие изменения.`);
     }
 
     const t = await res.text();
@@ -585,16 +598,17 @@ function shardFromPath(p){
 
 function shardBytes(repo, shard){
   let total = 0;
-  for (const tid of Object.keys(DB.tests || {})){
-    const t = DB.tests[tid];
+  for (const t of Object.values(DB.tests || {})){
     if (t.repo !== repo) continue;
-    const sh = t.prefix || shardFromPath(t.file || '');
-    if (sh === shard) total += t.bytes || 0;
+    const paths = [t.file, ...(Array.isArray(t.parts) ? t.parts : [])].filter(Boolean);
+    const belongs = paths.some(path => shardFromPath(path) === shard) || (!paths.length && t.prefix === shard);
+    if (belongs) total += Number(t.bytes) || 0;
   }
   return total;
 }
 
-function ensureShardForRepo(repo){
+// Выбирает shard с учётом размера новой записи, а не только текущей занятости.
+function ensureShardForRepo(repo, incomingBytes = 0){
   if (!MANIFEST) MANIFEST = {};
   MANIFEST.dataRepos = MANIFEST.dataRepos || [];
   let info = MANIFEST.dataRepos.find(r => r.repo === repo);
@@ -604,11 +618,10 @@ function ensureShardForRepo(repo){
   }
   if (!info.prefix){
     const tWithPrefix = Object.values(DB.tests || {}).find(t => t.repo === repo && t.prefix);
-    info.prefix = tWithPrefix && tWithPrefix.prefix
-      ? String(tWithPrefix.prefix).split('/').filter(Boolean)[0]
-      : randHex(10);
+    info.prefix = tWithPrefix?.prefix ? String(tWithPrefix.prefix).split('/').filter(Boolean)[0] : randHex(10);
   }
-  if (shardBytes(repo, info.prefix) >= LIMIT_SHARD){
+  const projected = shardBytes(repo, info.prefix) + Math.max(0, Number(incomingBytes) || 0);
+  if (projected > LIMIT_SHARD){
     info.prefix = randHex(10);
   }
   saveManifest();
@@ -1565,7 +1578,7 @@ async function writeChainData(chainRepo, startFile, data, depth=0){
   }
 }
 
-async function ensureDataRepo(){
+async function ensureDataRepo(incomingBytes = 0){
   let repos = MANIFEST.dataRepos || [];
   if (!repos.length){
     const r = await createRepo(randHex(10));
@@ -1574,7 +1587,9 @@ async function ensureDataRepo(){
     await saveManifest(); return entry.repo;
   }
   const active = repos.find(r => r.repo === MANIFEST.activeDataRepo) || repos[repos.length - 1];
-  if (active.bytes >= LIMIT_REPO){
+  const knownRepoBytes = Object.values(DB.tests || {}).filter(t => t.repo === active.repo).reduce((n, t) => n + (Number(t.bytes) || 0), 0);
+  active.bytes = knownRepoBytes;
+  if (knownRepoBytes + Math.max(0, Number(incomingBytes) || 0) > LIMIT_REPO){
     const r = await createRepo(randHex(10));
     const entry = { repo: r.full_name, prefix: randHex(10), bytes: 0, files: 0 };
     repos.push(entry); MANIFEST.activeDataRepo = entry.repo;
@@ -1612,80 +1627,85 @@ function splitTestIfNeeded(test){
   const base = randHex(12);
   const full = JSON.stringify(test, null, 2);
   if (bytesOf(full) <= LIMIT_FILE) return { parts: null, files: [{ name: base + '.json', content: full }] };
-  const questions = test.questions || [];
-  const partFiles = [], parts = [];
-  let current = [], currentSize = 0;
-  const headerSize = bytesOf(JSON.stringify({ id: test.id, title: test.title, partIndex: 1, totalParts: 1, questions: [] }, null, 2));
-  let partIndex = 1;
+
+  const questions = Array.isArray(test.questions) ? test.questions : [];
+  if (!questions.length) throw new Error('Тест превышает лимит файла, но не содержит вопросов для разделения.');
+  const rawItems = Array.isArray(test.raw) ? test.raw : (typeof test.raw === 'string' && test.raw ? [test.raw] : []);
+  const chunks = [];
+  let current = [];
   for (let i = 0; i < questions.length; i++){
-    const qSize = bytesOf(JSON.stringify(questions[i], null, 2)) + 2;
-    if (qSize + headerSize > LIMIT_FILE) throw new Error(`Вопрос ${i+1} слишком большой (>${Math.round(LIMIT_FILE/1024)} КБ).`);
-    if (currentSize + qSize + headerSize > LIMIT_FILE && current.length > 0){
-      const partName = base + 'p' + partIndex + '.json';
-      partFiles.push({ name: partName, content: JSON.stringify({ id: test.id, title: test.title, partIndex, totalParts: 0, questions: current }, null, 2) });
-      parts.push(partName); current = []; currentSize = 0; partIndex++;
-    }
-    current.push(questions[i]); currentSize += qSize;
+    const candidate = { id: test.id, title: test.title, partIndex: chunks.length + 1, totalParts: 1, questions: [...current, questions[i]] };
+    if (bytesOf(JSON.stringify(candidate, null, 2)) > LIMIT_FILE){
+      if (!current.length) throw new Error(`Вопрос ${i+1} сам по себе превышает лимит файла ${Math.round(LIMIT_FILE/1024)} КБ.`);
+      chunks.push(current);
+      current = [questions[i]];
+      const single = { id: test.id, title: test.title, partIndex: chunks.length + 1, totalParts: 1, questions: current };
+      if (bytesOf(JSON.stringify(single, null, 2)) > LIMIT_FILE) throw new Error(`Вопрос ${i+1} сам по себе превышает лимит файла ${Math.round(LIMIT_FILE/1024)} КБ.`);
+    } else current.push(questions[i]);
   }
-  if (current.length > 0){
-    const partName = base + 'p' + partIndex + '.json';
-    partFiles.push({ name: partName, content: JSON.stringify({ id: test.id, title: test.title, partIndex, totalParts: 0, questions: current }, null, 2) });
-    parts.push(partName);
-  }
-  for (const f of partFiles){ const d = JSON.parse(f.content); d.totalParts = partFiles.length; f.content = JSON.stringify(d, null, 2); }
-  if (parts.length === 1) return { parts: null, files: [{ name: parts[0], content: partFiles[0].content }] };
-  return { parts, files: partFiles };
+  if (current.length) chunks.push(current);
+  const files = chunks.map((qs, i) => {
+    const payload = { id: test.id, title: test.title, partIndex: i + 1, totalParts: chunks.length, questions: qs };
+    // Исходный raw сохраняется в первой части, чтобы не терять данные при split.
+    if (i === 0 && rawItems.length) payload.raw = rawItems;
+    const content = JSON.stringify(payload, null, 2);
+    if (bytesOf(content) > LIMIT_FILE) throw new Error(`Часть ${i+1} превышает лимит файла после сериализации.`);
+    return { name: base + 'p' + (i + 1) + '.json', content };
+  });
+  return { parts: files.map(f => f.name), files };
 }
 
 async function saveTest(test){
   const questions = test.questions || parseRawSmart(cleanRaw(test.raw));
   const record = { id: test.id, title: test.title, raw: test.raw, questions };
   const { parts, files } = splitTestIfNeeded(record);
-  const repo = await ensureDataRepo();
-  const shard = ensureShardForRepo(repo);
+  const totalBytes = files.reduce((n, f) => n + bytesOf(f.content), 0);
+  if (files.some(f => bytesOf(f.content) > LIMIT_FILE)) throw new Error('Одна из частей превышает LIMIT_FILE. Сохранение отменено.');
+  if (totalBytes > LIMIT_SHARD) throw new Error('Тест целиком превышает лимит одного шарда. Уменьшите объём теста или настройте меньший размер частей.');
+
+  const repo = await ensureDataRepo(totalBytes);
+  const shard = ensureShardForRepo(repo, totalBytes);
   const group = await ensureGroup(repo);
-  const errors = [];
-  const putFiles = files.map(f => {
-    const base = String(f.name).replace(/\\/g, '/').replace(/^\/+/, '').split('/').filter(Boolean).pop();
-    const name = shard + '/' + base;
-    return { name, content: f.content };
-  });
+  const putFiles = files.map(f => ({ name: shard + '/' + String(f.name).split('/').pop(), content: f.content }));
+
+  // Сначала записываем все новые файлы и проверяем read-back. DB и индексы пока не меняются.
   for (const f of putFiles){
-    try {
-      await ghPutFile(repo, f.name, f.content, null, 'save test');
-      const entry = MANIFEST.dataRepos.find(r => r.repo === repo);
-      if (entry){ entry.bytes += bytesOf(f.content); entry.files++; }
-    } catch(e){ console.warn('save file failed', f.name, e); errors.push(f.name + ': ' + e.message); }
+    await ghPutFile(repo, f.name, f.content, null, 'stage test shard');
+    const check = await ghGetFile(repo, f.name);
+    if (!check.content || check.content !== f.content) throw new Error(`Проверка записанного файла не пройдена: ${f.name}. Ссылки базы не изменены.`);
+    try { JSON.parse(check.content); } catch { throw new Error(`Записанный файл не является корректным JSON: ${f.name}.`); }
   }
-  const metaEntry = { id: test.id, title: test.title, file: putFiles[0].name, parts: parts ? putFiles.map(f => f.name) : null, questionCount: questions.length, bytes: putFiles.reduce((a, f) => a + bytesOf(f.content), 0), updatedAt: Date.now() };
+
+  const oldMeta = DB.tests[test.id] || null;
+  const metaEntry = { id: test.id, title: test.title, file: putFiles[0].name, parts: parts ? putFiles.map(f => f.name) : null, questionCount: questions.length, bytes: totalBytes, updatedAt: Date.now() };
   const existingIdx = group.entries.findIndex(e => e.id === test.id);
   if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
-  let groupStr = JSON.stringify(group.entries, null, 2);
-  if (bytesOf(groupStr) > LIMIT_FILE){
-    const newShard = ensureShardForRepo(repo);
-    const newGroupFile = newShard + '/' + randHex(10) + '.json';
-    MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
-    MANIFEST.groups[repo].push(newGroupFile);
-    MANIFEST.activeGroup[repo] = newGroupFile;
-    await ghPutFile(repo, newGroupFile, JSON.stringify([metaEntry], null, 2), null, 'create group');
-    const oldEntries = group.entries.filter(e => e.id !== test.id);
-    await ghPutFile(repo, group.file, JSON.stringify(oldEntries, null, 2), group.sha, 'update group');
-  } else {
-    await ghPutFile(repo, group.file, groupStr, group.sha, 'update group');
-  }
+  const groupStr = JSON.stringify(group.entries, null, 2);
+  if (bytesOf(groupStr) > LIMIT_FILE) throw new Error('Групповой индекс превышает LIMIT_FILE. Тестовые файлы записаны как неиспользуемые части; база не переключена.');
+
+  // Индекс обновляется только после успешной записи и проверки всех частей.
+  await ghPutFile(repo, group.file, groupStr, group.sha, 'commit test group index');
+  const groupCheck = await ghGetFile(repo, group.file);
+  if (!groupCheck.content || groupCheck.content !== groupStr) throw new Error('Не удалось подтвердить обновление группового индекса. Запись базы не выполнена.');
+
   DB.tests[test.id] = { repo, prefix: shard, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
   if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
   const repoObj = DB.repos.find(r => r.repo === repo);
   if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
   testCache.delete(test.id);
+
+  // Пересчитываем учётные показатели по известным записям DB, не накапливаем инкременты.
+  const repoEntry = MANIFEST.dataRepos.find(r => r.repo === repo);
+  if (repoEntry){
+    const metas = Object.values(DB.tests).filter(m => m.repo === repo);
+    repoEntry.bytes = metas.reduce((n, m) => n + (Number(m.bytes) || 0), 0);
+    repoEntry.files = metas.reduce((n, m) => n + (Array.isArray(m.parts) ? m.parts.length : (m.file ? 1 : 0)), 0);
+  }
   await saveManifest();
-  try {
-    const branch = DB.rawBranch || 'main';
-    const v = await validateTestRaw(repo, branch, metaEntry.file);
-    if (!v.ok) console.warn(`[validateTestRaw] ${repo}/${branch}/${metaEntry.file} → ${v.status}`);
-    else if (v.branch && v.branch !== branch){ DB.rawBranch = v.branch; console.log('Автокоррекция ветки:', v.branch); }
-  } catch(e){ console.warn('validateTestRaw failed:', e); }
-  if (errors.length) console.warn('Ошибки сохранения файлов:', errors);
+  try { await queueSaveChain(); } catch(e){ console.error('Не удалось сохранить chain после commit теста:', e); throw e; }
+
+  // Старые файлы не удаляются автоматически: это отдельная очистка после проверки всех ссылок.
+  if (oldMeta) console.info('Старые файлы теста оставлены без изменений; их можно удалять только после проверки нулевых ссылок.');
   return metaEntry;
 }
 
