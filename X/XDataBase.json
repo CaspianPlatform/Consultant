@@ -12,9 +12,7 @@
               "subjects": [
                 {
                   "name": "Философия",
-                  "testIds": [
-                    "FtEBJZLOcZeSk"
-                  ]
+                  "testIds": []
                 },
                 {
                   "name": "Иммунология",
@@ -38,25 +36,6 @@
     }
   ],
   "tests": {
-    "FtEBJZLOcZeSk": {
-      "repo": "wwwdigital/Consultant",
-      "prefix": "cd66746214",
-      "file": "cd66746214/6a16c534e437p1.json",
-      "parts": [
-        "cd66746214/6a16c534e437p1.json",
-        "b24f8a16ed/6a16c534e437p2.json",
-        "d49e19abbe/6a16c534e437p3.json"
-      ],
-      "blobs": [],
-      "fileSizes": {
-        "cd66746214/6a16c534e437p1.json": 511730,
-        "b24f8a16ed/6a16c534e437p2.json": 511898,
-        "d49e19abbe/6a16c534e437p3.json": 179992
-      },
-      "title": "Зимняя сессия: 2026",
-      "questionCount": 1559,
-      "bytes": 1203620
-    },
     "E6RoWsH8q6Uxw": {
       "repo": "wwwdigital/Consultant",
       "prefix": "cd66746214",
