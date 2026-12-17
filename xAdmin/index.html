@@ -400,7 +400,7 @@ async function ghFetch(url, opts={}, retries=2){
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 30000);
   try {
-    const res = await fetch(url, { ...opts, signal: ctrl.signal, headers: {
+    const res = await fetch(url, { ...opts, cache: 'no-store', signal: ctrl.signal, headers: {
       'Authorization': 'Bearer ' + cfg.token,
       'Accept': 'application/vnd.github+json',
       ...(opts.headers||{})
@@ -436,9 +436,18 @@ async function ghGetFile(repo, path){
   if (!res.ok) throw new Error(`GET ${repo}/${path} — ${res.status}`);
   const data = await res.json();
   if (Array.isArray(data)) throw new Error(`${path} — это директория`);
-  const bin = atob(data.content.replace(/\n/g,''));
+  if (data.encoding !== 'base64' || typeof data.content !== 'string') {
+    throw new Error(`GitHub не вернул содержимое ${repo}/${path} в Base64 (encoding=${data.encoding || 'не указан'}).`);
+  }
+  const compact = data.content.replace(/\s/g, '');
+  let bin;
+  try { bin = atob(compact); }
+  catch(e) { throw new Error(`Не удалось декодировать Base64 для ${repo}/${path}: ${e.message}`); }
   const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-  return { content: new TextDecoder().decode(bytes), sha: data.sha };
+  let content;
+  try { content = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch(e) { throw new Error(`Файл ${repo}/${path} содержит некорректный UTF-8: ${e.message}`); }
+  return { content, sha: data.sha, size: bytes.byteLength, encoding: data.encoding };
 }
 
 async function ghPutFile(repo, path, content, sha, message){
@@ -1694,12 +1703,24 @@ async function saveTest(test){
     const size=bytesOf(f.content), shard=allocateShard(repo,size,staged);
     putFiles.push({name:shard+'/'+String(f.name).split('/').pop(),content:f.content,size});
   }
-  // Сначала записываем все части и blob-фрагменты, проверяя каждую запись чтением.
+  // Сначала записываем все части и blob-фрагменты. Читаем обратно с повторами:
+  // GitHub API/CDN иногда возвращает неактуальный ответ сразу после PUT.
   for(const f of putFiles){
     await ghPutFile(repo,f.name,f.content,null,'stage test shard');
-    const check=await ghGetFile(repo,f.name);
-    if(!check.content||check.content!==f.content)throw new Error(`Проверка записанного файла не пройдена: ${f.name}. Индекс не переключён.`);
-    JSON.parse(check.content);
+    let check=null, lastDiff='GitHub не подтвердил содержимое файла';
+    for(let verifyAttempt=0;verifyAttempt<4;verifyAttempt++){
+      if(verifyAttempt)await new Promise(resolve=>setTimeout(resolve,350*verifyAttempt));
+      try{
+        check=await ghGetFile(repo,f.name);
+        if(check.content!==null && check.content!==undefined && check.content===f.content)break;
+        if(check.content===null || check.content===undefined)lastDiff='GitHub вернул 404 или пустое содержимое';
+        else lastDiff=`содержимое отличается (ожидалось ${bytesOf(f.content)} Б, получено ${bytesOf(check.content)} Б)`;
+      }catch(e){lastDiff=e.message;}
+    }
+    if(!check || check.content!==f.content){
+      throw new Error(`Не удалось подтвердить запись ${f.name}: ${lastDiff}. Индекс не переключён; старые ссылки на тест сохранены. Файл мог быть загружен, но не опубликован.`);
+    }
+    try{JSON.parse(check.content);}catch(e){throw new Error(`Файл ${f.name} записан, но содержит некорректный JSON: ${e.message}`);}
   }
   const oldMeta=DB.tests[test.id]||null;
   const partNames=parts?putFiles.filter(f=>parts.some(n=>f.name.endsWith('/'+n))).map(f=>f.name):null;
@@ -1710,8 +1731,13 @@ async function saveTest(test){
   const groupStr=JSON.stringify(group.entries,null,2);
   if(bytesOf(groupStr)>LIMIT_FILE)throw new Error('Групповой индекс превышает лимит 600 КБ. Данные записаны как неиспользуемые файлы, ссылки базы не переключены.');
   await ghPutFile(repo,group.file,groupStr,group.sha,'commit test group index');
-  const groupCheck=await ghGetFile(repo,group.file);
-  if(!groupCheck.content||groupCheck.content!==groupStr)throw new Error('Не удалось подтвердить обновление группового индекса.');
+  let groupCheck=null;
+  for(let attempt=0;attempt<4;attempt++){
+    if(attempt)await new Promise(resolve=>setTimeout(resolve,350*attempt));
+    groupCheck=await ghGetFile(repo,group.file);
+    if(groupCheck.content===groupStr)break;
+  }
+  if(!groupCheck || groupCheck.content!==groupStr)throw new Error(`Не удалось подтвердить обновление группового индекса ${group.file}. Индекс базы не переключён; прежние ссылки сохранены.`);
   const firstShard=shardFromPath(metaEntry.file);
   DB.tests[test.id]={repo,prefix:firstShard,file:metaEntry.file,parts:metaEntry.parts,blobs:metaEntry.blobs,fileSizes:metaEntry.fileSizes,title:test.title,questionCount:metaEntry.questionCount,bytes:metaEntry.bytes};
   if(!DB.repos.find(r=>r.repo===repo))DB.repos.push({repo,groups:[]});
