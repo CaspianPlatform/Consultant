@@ -533,8 +533,24 @@ async function validateTestRaw(repo, branch, file){
 }
 
 /* ============================================================
-   AUTO-REPAIR SHARD PATHS (шард/X/... → шард/...)
+   MANUAL REPAIR SHARD PATHS (только по кнопке)
    ============================================================ */
+function normalizeShardPath(p){
+  if (!p) return p;
+  let s = String(p);
+  // дубли шарда: a/a/... → a/...
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(/^([^\/]+)\/\1\//, '$1/');
+  }
+  // шард/X/file → шард/file (и шард/X/что-то/file → шард/file)
+  s = s.replace(/^([^\/]+)\/X\/(?:[^\/]+\/)?/, '$1/');
+  // ещё раз дубли
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(/^([^\/]+)\/\1\//, '$1/');
+  }
+  return s;
+}
+
 function findBrokenShardTests(){
   if (!DB || !DB.tests) return [];
   const broken = [];
@@ -544,7 +560,7 @@ function findBrokenShardTests(){
     if (t.file) paths.push(t.file);
     if (Array.isArray(t.parts)) paths.push(...t.parts);
     for (const p of paths){
-      if (/^[^\/]+\/X\//.test(p)){ broken.push(tid); break; }
+      if (normalizeShardPath(p) !== p){ broken.push(tid); break; }
     }
   }
   return broken;
@@ -552,15 +568,22 @@ function findBrokenShardTests(){
 
 async function repairShardPaths({ silent = false } = {}){
   const broken = findBrokenShardTests();
-  if (!broken.length){
-    if (!silent) await uiAlert('Починка путей', 'Проблем не найдено: шарды лежат в корне.');
+  const brokenGroups = [];
+  for (const repoObj of (DB.repos || [])){
+    for (const g of (repoObj.groups || [])){
+      if (normalizeShardPath(g) !== g) brokenGroups.push({ repo: repoObj.repo, group: g, fixed: normalizeShardPath(g) });
+    }
+  }
+  if (!broken.length && !brokenGroups.length){
+    if (!silent) await uiAlert('Починка путей', 'Проблем не найдено: пути в порядке.');
     return 0;
   }
   if (!silent){
     const ok = await uiConfirm(
       'Починка путей шардов',
-      `Найдено тестов с путём вида «шард/X/...»: ${broken.length}.\n\n` +
-      `Будет убрано лишнее «X/» из путей. Файлы в GitHub будут переименованы (новый путь + удаление старого).\n\nПродолжить?`,
+      `Найдено тестов с проблемными путями: ${broken.length}.\n` +
+      `Найдено групп с проблемными путями: ${brokenGroups.length}.\n\n` +
+      `Будет убрано лишнее «X/» и дубли шарда. Файлы в GitHub будут переименованы (новый путь + удаление старого).\n\nПродолжить?`,
       'Починить',
       false
     );
@@ -576,7 +599,7 @@ async function repairShardPaths({ silent = false } = {}){
     const oldPaths = [];
     if (t.file) oldPaths.push(t.file);
     if (Array.isArray(t.parts)) oldPaths.push(...t.parts);
-    const newPaths = oldPaths.map(p => p.replace(/^([^\/]+)\/X\//, '$1/'));
+    const newPaths = oldPaths.map(normalizeShardPath);
 
     for (let i = 0; i < oldPaths.length; i++){
       const oldP = oldPaths[i];
@@ -593,22 +616,32 @@ async function repairShardPaths({ silent = false } = {}){
       }
     }
 
-    if (t.file) t.file = t.file.replace(/^([^\/]+)\/X\//, '$1/');
-    if (Array.isArray(t.parts)) t.parts = t.parts.map(p => p.replace(/^([^\/]+)\/X\//, '$1/'));
+    if (t.file) t.file = normalizeShardPath(t.file);
+    if (Array.isArray(t.parts)) t.parts = t.parts.map(normalizeShardPath);
     fixed++;
   }
 
+  for (const bg of brokenGroups){
+    try {
+      const f = await ghGetFile(bg.repo, bg.group);
+      if (!f.content) throw new Error('группа не найдена: ' + bg.group);
+      await ghPutFile(bg.repo, bg.fixed, f.content, null, 'repair group path');
+      await ghDeleteFile(bg.repo, bg.group, f.sha);
+    } catch (e){
+      errors.push(`group ${bg.group} → ${bg.fixed}: ${e.message}`);
+    }
+  }
   for (const repoObj of (DB.repos || [])){
-    repoObj.groups = (repoObj.groups || []).map(g => g.replace(/^([^\/]+)\/X\//, '$1/'));
+    repoObj.groups = (repoObj.groups || []).map(normalizeShardPath);
   }
   if (MANIFEST && MANIFEST.groups){
     for (const repo of Object.keys(MANIFEST.groups)){
-      MANIFEST.groups[repo] = MANIFEST.groups[repo].map(g => g.replace(/^([^\/]+)\/X\//, '$1/'));
+      MANIFEST.groups[repo] = MANIFEST.groups[repo].map(normalizeShardPath);
     }
   }
   if (MANIFEST && MANIFEST.activeGroup){
     for (const repo of Object.keys(MANIFEST.activeGroup)){
-      MANIFEST.activeGroup[repo] = MANIFEST.activeGroup[repo].replace(/^([^\/]+)\/X\//, '$1/');
+      MANIFEST.activeGroup[repo] = normalizeShardPath(MANIFEST.activeGroup[repo]);
     }
   }
 
@@ -619,7 +652,7 @@ async function repairShardPaths({ silent = false } = {}){
   if (errors.length){
     await uiAlert('Починка завершена с ошибками', `Исправлено: ${fixed}\nОшибок: ${errors.length}\n\n` + errors.slice(0, 10).join('\n'));
   } else if (!silent){
-    await uiAlert('Готово', `Исправлено тестов: ${fixed}. Пути шардов теперь в корне.`);
+    await uiAlert('Готово', `Исправлено тестов: ${fixed}. Пути шардов приведены в порядок.`);
   }
   return fixed;
 }
@@ -1214,14 +1247,7 @@ async function loadChain(){
   }
   if (cleaned) { console.log('Очищены тесты-призраки'); await queueSaveChain(); }
 
-  // Автопочинка путей шардов: шард/X/... → шард/...
-  try {
-    const broken = findBrokenShardTests();
-    if (broken.length) {
-      console.log('Найдены тесты с путём шард/X/...:', broken.length);
-      await repairShardPaths({ silent: true });
-    }
-  } catch(e){ console.warn('repairShardPaths failed:', e); }
+  // Автопочинка путей шардов ОТКЛЮЧЕНА — только по кнопке "Починить пути шардов".
 
   validateCurrentPath();
   await saveManifest();
