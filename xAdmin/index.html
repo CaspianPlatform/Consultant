@@ -534,19 +534,16 @@ async function validateTestRaw(repo, branch, file){
 
 /* ============================================================
    MANUAL REPAIR SHARD PATHS (только по кнопке)
+   После шарда — только <file>.json
    ============================================================ */
 function normalizeShardPath(p){
   if (!p) return p;
-  let s = String(p);
-  // дубли шарда: a/a/... → a/...
-  for (let i = 0; i < 3; i++) {
-    s = s.replace(/^([^\/]+)\/\1\//, '$1/');
-  }
-  // шард/X/file → шард/file (и шард/X/что-то/file → шард/file)
-  s = s.replace(/^([^\/]+)\/X\/(?:[^\/]+\/)?/, '$1/');
-  // ещё раз дубли
-  for (let i = 0; i < 3; i++) {
-    s = s.replace(/^([^\/]+)\/\1\//, '$1/');
+  let s = String(p).replace(/\\/g, '/').replace(/^\/+/, '');
+  const parts = s.split('/').filter(Boolean);
+  if (parts.length <= 1) return s;
+  const last = parts[parts.length - 1];
+  if (/\.json$/i.test(last)) {
+    return parts[0] + '/' + last;
   }
   return s;
 }
@@ -566,6 +563,21 @@ function findBrokenShardTests(){
   return broken;
 }
 
+function removeGroupRef(repo, group){
+  for (const r of (DB.repos || [])){
+    if (r.repo === repo && Array.isArray(r.groups)){
+      r.groups = r.groups.filter(g => g !== group);
+    }
+  }
+  if (MANIFEST && MANIFEST.groups && MANIFEST.groups[repo]){
+    MANIFEST.groups[repo] = MANIFEST.groups[repo].filter(g => g !== group);
+  }
+  if (MANIFEST && MANIFEST.activeGroup && MANIFEST.activeGroup[repo] === group){
+    const files = (MANIFEST.groups && MANIFEST.groups[repo]) || [];
+    MANIFEST.activeGroup[repo] = files.length ? files[files.length - 1] : null;
+  }
+}
+
 async function repairShardPaths({ silent = false } = {}){
   const broken = findBrokenShardTests();
   const brokenGroups = [];
@@ -583,7 +595,7 @@ async function repairShardPaths({ silent = false } = {}){
       'Починка путей шардов',
       `Найдено тестов с проблемными путями: ${broken.length}.\n` +
       `Найдено групп с проблемными путями: ${brokenGroups.length}.\n\n` +
-      `Будет убрано лишнее «X/» и дубли шарда. Файлы в GitHub будут переименованы (новый путь + удаление старого).\n\nПродолжить?`,
+      `После шарда будет оставлен только <file>.json (без промежуточных папок и X). Файлы в GitHub будут переименованы.\n\nПродолжить?`,
       'Починить',
       false
     );
@@ -657,6 +669,91 @@ async function repairShardPaths({ silent = false } = {}){
   return fixed;
 }
 
+async function cleanupEmptyGroupIndices({ silent = false } = {}){
+  if (!DB) return 0;
+  const refs = [];
+  const seen = new Set();
+  const collect = (repo, arr) => {
+    if (!repo || !Array.isArray(arr)) return;
+    for (const g of arr){
+      if (!g) continue;
+      const key = repo + '::' + g;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      refs.push({ repo, group: g });
+    }
+  };
+  for (const r of (DB.repos || [])) collect(r.repo, r.groups);
+  if (MANIFEST && MANIFEST.groups){
+    for (const repo of Object.keys(MANIFEST.groups)) collect(repo, MANIFEST.groups[repo]);
+  }
+
+  if (!refs.length){
+    if (!silent) await uiAlert('Пустые индексы', 'Групповых индексов нет.');
+    return 0;
+  }
+
+  if (!silent){
+    const ok = await uiConfirm(
+      'Очистка пустых индексов',
+      `Проверить индексов: ${refs.length}.\n\nПустые и «мёртвые» группы будут удалены (файл + запись в repos/manifest).\nПродолжить?`,
+      'Очистить',
+      false
+    );
+    if (!ok) return 0;
+  }
+
+  showLoading('Очистка пустых индексов...');
+  let removed = 0, cleaned = 0;
+  const errors = [];
+
+  for (const { repo, group } of refs){
+    let content = null, sha = null;
+    try {
+      const r = await ghGetFile(repo, group);
+      if (!r.content){
+        removeGroupRef(repo, group);
+        removed++;
+        continue;
+      }
+      content = r.content; sha = r.sha;
+    } catch(e){
+      errors.push(`${repo}/${group}: ${e.message}`);
+      continue;
+    }
+
+    let entries = [];
+    try { entries = JSON.parse(content); }
+    catch(e){ errors.push(`${repo}/${group}: повреждён JSON`); continue; }
+    if (!Array.isArray(entries)) entries = [];
+
+    const alive = entries.filter(e => e && DB.tests[e.id]);
+    if (alive.length === 0){
+      try {
+        await ghDeleteFile(repo, group, sha);
+        removeGroupRef(repo, group);
+        removed++;
+      } catch(e){ errors.push(`${repo}/${group}: ${e.message}`); }
+    } else if (alive.length !== entries.length){
+      try {
+        await ghPutFile(repo, group, JSON.stringify(alive, null, 2), sha, 'cleanup group');
+        cleaned++;
+      } catch(e){ errors.push(`${repo}/${group}: ${e.message}`); }
+    }
+  }
+
+  saveManifest();
+  await queueSaveChain();
+  hideLoading();
+
+  if (errors.length){
+    await uiAlert('Очистка завершена с ошибками', `Удалено: ${removed}\nПочищено: ${cleaned}\nОшибок: ${errors.length}\n\n` + errors.slice(0,10).join('\n'));
+  } else if (!silent){
+    await uiAlert('Готово', `Удалено пустых групп: ${removed}.\nПочищено записей: ${cleaned}.`);
+  }
+  return removed + cleaned;
+}
+
 /* ============================================================
    CHANGE DATA REPO + REBIND
    ============================================================ */
@@ -667,13 +764,14 @@ async function changeDataRepo(newRepo){
     await uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
     return;
   }
-  const { repo: realRepo, prefix } = splitRepoPath(newRepo);
+  const { repo: realRepo, prefix: rawPrefix } = splitRepoPath(newRepo);
+  const prefix = rawPrefix ? rawPrefix.split('/').filter(Boolean)[0] : '';
 
   const oldRepos = (DB.repos || []).map(r => r.repo).filter(Boolean);
   const oldTests = Object.keys(DB.tests || {}).filter(tid => DB.tests[tid].repo !== realRepo);
   const ok = await uiConfirm(
     'Смена data-репозитория',
-    `Заменить repo на «${realRepo}»${prefix ? ' (папка: ' + prefix + ')' : ''}?\n\n` +
+    `Заменить repo на «${realRepo}»${prefix ? ' (шард: ' + prefix + ')' : ''}?\n\n` +
     `Старых repo: ${oldRepos.length ? oldRepos.join(', ') : '—'}\n` +
     `Тестов к перепривязке: ${oldTests.length}\n\n` +
     `Файлы НЕ перечитываются — только перезаписываются пути и сохраняется XDataBase.json.`,
@@ -735,7 +833,7 @@ async function changeDataRepo(newRepo){
 
     const count = Object.keys(DB.tests || {}).length;
     const branchNote = br ? `\nВетка: ${br}` : '';
-    await uiAlert('Готово', `Все ${count} тест(ов) перепривязано на «${realRepo}»${prefix ? ' (папка ' + prefix + ')' : ''}.${branchNote}\n\nНажмите «Проверка целостности», чтобы убедиться, что raw-ссылки доступны.`);
+    await uiAlert('Готово', `Все ${count} тест(ов) перепривязано на «${realRepo}»${prefix ? ' (шард ' + prefix + ')' : ''}.${branchNote}\n\nНажмите «Проверка целостности», чтобы убедиться, что raw-ссылки доступны.`);
   } catch(e){
     await uiAlert('Ошибка', e.message);
   } finally {
@@ -752,7 +850,7 @@ async function rebindAllTests(){
   const inputHTML = `
     <div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">
       Укажите data-репозиторий, куда перенесены файлы тестов:<br>
-      <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/folder</code>
+      <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/shard</code>
     </div>
     <input type="text" class="setting-input" id="rebindRepoInput" value="${esc(currentRepo)}" placeholder="owner/repo" style="margin-bottom:0;">
   `;
@@ -1247,7 +1345,7 @@ async function loadChain(){
   }
   if (cleaned) { console.log('Очищены тесты-призраки'); await queueSaveChain(); }
 
-  // Автопочинка путей шардов ОТКЛЮЧЕНА — только по кнопке "Починить пути шардов".
+  // Автопочинка путей шардов ОТКЛЮЧЕНА — только по кнопке.
 
   validateCurrentPath();
   await saveManifest();
@@ -1377,17 +1475,17 @@ async function ensureGroup(repo){
   MANIFEST.groups = MANIFEST.groups || {};
   MANIFEST.activeGroup = MANIFEST.activeGroup || {};
   const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
-  const prefix = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'') + '/' : '';
+  const shard = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'').split('/').filter(Boolean)[0] : '';
   let groupFile = MANIFEST.activeGroup[repo];
   if (!groupFile){
-    groupFile = prefix + randHex(10) + '.json';
+    groupFile = shard ? shard + '/' + randHex(10) + '.json' : randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(groupFile);
     MANIFEST.activeGroup[repo] = groupFile;
     await ghPutFile(repo, groupFile, JSON.stringify([], null, 2), null, 'create group');
     return { repo, file: groupFile, entries: [] };
   }
-  if (prefix && !groupFile.startsWith(prefix)) groupFile = prefix + groupFile;
+  groupFile = normalizeShardPath(groupFile);
   let g;
   try { g = await ghGetFile(repo, groupFile); }
   catch(e){ throw new Error(`Не удалось прочитать group ${groupFile}: ${e.message}`); }
@@ -1434,10 +1532,14 @@ async function saveTest(test){
   const { parts, files } = splitTestIfNeeded(record);
   const repo = await ensureDataRepo();
   const activeInfo = (MANIFEST.dataRepos || []).find(r => r.repo === repo);
-  const prefix = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'') + '/' : '';
+  const shard = (activeInfo && activeInfo.prefix) ? activeInfo.prefix.replace(/\/+$/,'').split('/').filter(Boolean)[0] : '';
   const group = await ensureGroup(repo);
   const errors = [];
-  const putFiles = files.map(f => ({ name: prefix + f.name.replace(/^X\//, ''), content: f.content }));
+  const putFiles = files.map(f => {
+    const base = String(f.name).replace(/\\/g, '/').replace(/^\/+/, '').split('/').filter(Boolean).pop();
+    const name = shard ? shard + '/' + base : base;
+    return { name, content: f.content };
+  });
   for (const f of putFiles){
     try {
       await ghPutFile(repo, f.name, f.content, null, 'save test');
@@ -1450,7 +1552,7 @@ async function saveTest(test){
   if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
   let groupStr = JSON.stringify(group.entries, null, 2);
   if (bytesOf(groupStr) > LIMIT_FILE){
-    const newGroupFile = prefix + randHex(10) + '.json';
+    const newGroupFile = shard ? shard + '/' + randHex(10) + '.json' : randHex(10) + '.json';
     MANIFEST.groups[repo] = MANIFEST.groups[repo] || [];
     MANIFEST.groups[repo].push(newGroupFile);
     MANIFEST.activeGroup[repo] = newGroupFile;
@@ -1460,7 +1562,7 @@ async function saveTest(test){
   } else {
     await ghPutFile(repo, group.file, groupStr, group.sha, 'update group');
   }
-  DB.tests[test.id] = { repo, prefix: prefix ? prefix.replace(/\/$/,'') : undefined, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
+  DB.tests[test.id] = { repo, prefix: shard || undefined, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
   if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
   const repoObj = DB.repos.find(r => r.repo === repo);
   if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
@@ -1622,7 +1724,7 @@ async function showStorageModal() {
           <div class="repo-row-head">
             <div>
               <div class="repo-name"><a href="https://github.com/${String(r.name).split('/').map(encodeURIComponent).join('/')}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;">${esc(r.name)}</a></div>
-              <div class="repo-meta">${r.type} · ${r.files} файлов${r.groups ? ' · ' + r.groups + ' индексов' : ''}${r.prefix ? ' · папка: ' + esc(r.prefix) : ''}</div>
+              <div class="repo-meta">${r.type} · ${r.files} файлов${r.groups ? ' · ' + r.groups + ' индексов' : ''}${r.prefix ? ' · шард: ' + esc(r.prefix) : ''}</div>
             </div>
             <div style="text-align:right; flex:0 0 auto; white-space:nowrap;">
               <div class="repo-name" style="font-size:14px;">${fmtBytes(r.bytes)}</div>
@@ -1642,12 +1744,13 @@ async function showStorageModal() {
     buttons: [
       { text: 'Проверка целостности', class: 'btn-dark', onClick: async () => { await checkIntegrity(); }},
       { text: 'Починить пути шардов', class: 'btn-dark', onClick: async () => { await repairShardPaths({ silent: false }); }},
+      { text: 'Очистить пустые индексы', class: 'btn-dark', onClick: async () => { await cleanupEmptyGroupIndices({ silent: false }); }},
       { text: 'Перепривязать тесты', class: 'btn-accent', onClick: async () => { await rebindAllTests(); }},
       { text: 'Сменить репозиторий', class: 'btn-dark', onClick: async () => {
           const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
           const val = await openModal({
             title: 'Сменить data-репозиторий',
-            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Новый <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/folder</code> data-репозитория:</div><input type="text" class="setting-input" id="changeRepoInput" value="${esc(current)}" placeholder="owner/repo" style="margin-bottom:0;">`,
+            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Новый <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/shard</code> data-репозитория:</div><input type="text" class="setting-input" id="changeRepoInput" value="${esc(current)}" placeholder="owner/repo" style="margin-bottom:0;">`,
             buttons: [
               { text: 'Отмена', class: 'btn-dark', value: false },
               { text: 'Применить', class: 'btn-accent', onClick: () => {
