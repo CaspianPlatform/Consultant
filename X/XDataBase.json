@@ -32,9 +32,7 @@
   "repos": [
     {
       "repo": "wwwdigital/Consultant",
-      "groups": [
-        "e377d506fe.json"
-      ]
+      "groups": []
     }
   ],
   "tests": {
