@@ -124,6 +124,22 @@
   .mem-item { background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: 10px; text-align: center; }
   .mem-item .val { font-size: 16px; font-weight: 700; color: var(--white); margin-bottom: 2px; }
   .mem-item .lbl { font-size: 11px; color: var(--muted); }
+
+  /* xAdmin File Manager */
+  .fm-overlay{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(4px)}
+  .fm-overlay.show{display:flex}
+  .fm-window{width:min(1180px,100%);height:min(820px,94vh);background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 80px #000b;display:flex;flex-direction:column;overflow:hidden}
+  .fm-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--border);gap:12px}
+  .fm-head-title{display:flex;align-items:center;gap:10px;font-weight:750;color:var(--white)}.fm-head-title svg{color:var(--accent)}
+  .fm-head-actions{display:flex;align-items:center;gap:7px}.fm-icon-btn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:9px;cursor:pointer}.fm-icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .fm-toolbar{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .fm-select,.fm-search{background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:9px 11px;font:inherit;font-size:13px;outline:none}.fm-select{min-width:220px;max-width:100%;margin:0}.fm-search{flex:1;min-width:150px}.fm-search:focus,.fm-select:focus{border-color:var(--accent)}
+  .fm-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);padding:9px 11px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}.fm-btn:hover{border-color:var(--accent);color:var(--accent)}.fm-btn.primary{background:var(--accent);color:white;border-color:var(--accent)}.fm-btn.danger{color:#ff7770}.fm-btn:disabled{opacity:.4;cursor:not-allowed}.fm-btn svg{width:15px;height:15px}
+  .fm-crumbs{padding:11px 17px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}.fm-crumb{color:var(--accent);cursor:pointer;font-weight:650}.fm-crumb:hover{text-decoration:underline}.fm-crumb.current{color:var(--text);cursor:default}
+  .fm-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;flex:1;min-height:0}.fm-files{min-width:0;overflow:auto;padding:12px 14px}.fm-side{border-left:1px solid var(--border);padding:16px;overflow:auto;background:#101010}.fm-side h3{font-size:13px;margin-bottom:12px}.fm-side-empty{color:var(--muted);font-size:12px;line-height:1.5;padding:20px 4px;text-align:center}.fm-file{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid transparent;border-radius:9px;cursor:pointer}.fm-file:hover{background:var(--panel2);border-color:var(--border)}.fm-file.selected{background:rgba(74,158,255,.1);border-color:rgba(74,158,255,.55)}.fm-file>svg{color:var(--accent)}.fm-file-name{font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm-file-meta{font-size:11px;color:var(--muted);margin-top:3px}.fm-file-size{font-size:11px;color:var(--muted);white-space:nowrap}.fm-check{accent-color:var(--accent);width:15px;height:15px}
+  .fm-status{padding:8px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.fm-empty{padding:50px 15px;text-align:center;color:var(--muted);font-size:13px}.fm-editor{width:min(1000px,96vw);height:min(86vh,760px);background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}.fm-codewrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#0d0d0d;display:grid;grid-template-columns:48px minmax(0,1fr)}.fm-gutter{overflow:hidden;text-align:right;padding:16px 9px 16px 0;color:#586575;background:#101318;border-right:1px solid #252b34;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;user-select:none}.fm-codearea{position:relative;min-width:0;min-height:0;overflow:hidden}.fm-highlight,.fm-codearea textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:16px;border:0;border-radius:0;white-space:pre;overflow:auto;tab-size:2;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:normal}.fm-highlight{pointer-events:none;color:#dce7f5;background:transparent}.fm-highlight code{font:inherit}.fm-codearea textarea{resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;outline:none;z-index:2;overflow:auto}.fm-codearea textarea::selection{background:rgba(74,158,255,.32);-webkit-text-fill-color:transparent}.fm-token-key{color:#82b6ff}.fm-token-string{color:#9bd58b}.fm-token-number{color:#e6b673}.fm-token-bool{color:#d39bff}.fm-token-punct{color:#9aa8b8}.fm-editor-head,.fm-editor-foot{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}.fm-editor-foot{border-top:1px solid var(--border);border-bottom:0}.fm-editor-title{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fm-side-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #252525;font-size:11px}.fm-side-row span:first-child{color:var(--muted)}.fm-side-row span:last-child{text-align:right;word-break:break-all}
+  @media(max-width:760px){.fm-overlay{padding:0}.fm-window{height:100dvh;width:100%;border-radius:0;border:0}.fm-main{grid-template-columns:1fr}.fm-side{display:none}.fm-toolbar{padding:9px}.fm-select{min-width:100%;width:100%}.fm-toolbar .fm-search{order:2;flex-basis:100%}.fm-toolbar .fm-btn{flex:1;padding:9px 6px;font-size:11px}.fm-head{padding:12px}.fm-file{padding:12px 8px}.fm-editor{width:100%;height:100dvh;border-radius:0}.fm-status{font-size:10px}}
+
 </style>
 </head>
 <body>
@@ -266,6 +282,17 @@
   </div>
 </div>
 
+<div class="fm-overlay" id="fmOverlay" aria-hidden="true">
+  <section class="fm-window" role="dialog" aria-modal="true" aria-label="Файловый проводник">
+    <div class="fm-head"><div class="fm-head-title"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>Файловый проводник</div><div class="fm-head-actions"><button class="fm-icon-btn" id="fmRefresh" title="Обновить" aria-label="Обновить"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg></button><button class="fm-icon-btn" id="fmClose" title="Закрыть" aria-label="Закрыть"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m18 6-12 12M6 6l12 12"/></svg></button></div></div>
+    <div class="fm-toolbar"><select class="fm-select" id="fmRepo" aria-label="Репозиторий"></select><input class="fm-search" id="fmSearch" type="search" placeholder="Поиск по всему репозиторию..."><button class="fm-btn" id="fmNewFolder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/><path d="M12 11v6m-3-3h6"/></svg>Папка</button><button class="fm-btn" id="fmNewFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v6m-3-3h6"/></svg>Файл</button></div>
+    <div class="fm-crumbs" id="fmCrumbs"></div>
+    <div class="fm-main"><div class="fm-files" id="fmFiles"><div class="fm-empty">Выберите репозиторий</div></div><aside class="fm-side" id="fmSide"><div class="fm-side-empty">Выберите файл или папку, чтобы увидеть свойства и доступные действия.</div></aside></div>
+    <div class="fm-toolbar" style="border-top:1px solid var(--border);border-bottom:0"><button class="fm-btn" id="fmOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16h16V8z"/><path d="M14 2v6h6"/></svg>Открыть / редактор</button><button class="fm-btn" id="fmCopy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать</button><button class="fm-btn" id="fmMove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3z"/><path d="M12 10v7m-3-3 3 3 3-3"/></svg>Переместить</button><button class="fm-btn danger" id="fmDelete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6"/><path d="M10 11v5m4-5v5"/></svg>Удалить</button></div>
+    <div class="fm-status"><span id="fmStatus">Готово</span><span id="fmCount"></span></div>
+  </section>
+</div>
+<div class="fm-overlay" id="fmEditorOverlay" aria-hidden="true"><section class="fm-editor"><div class="fm-editor-head"><div class="fm-editor-title" id="fmEditorTitle">Редактор</div><button class="fm-icon-btn" id="fmEditorClose" aria-label="Закрыть">×</button></div><div class="fm-codewrap"><div class="fm-gutter" id="fmEditorGutter">1</div><div class="fm-codearea"><pre class="fm-highlight" id="fmEditorHighlight"><code></code></pre><textarea id="fmEditorText" spellcheck="false" aria-label="Содержимое файла" wrap="off"></textarea></div></div><div class="fm-editor-foot"><span id="fmEditorHint" style="font-size:11px;color:var(--muted)">JSON будет проверен перед сохранением</span><div style="display:flex;gap:8px"><button class="fm-btn" id="fmEditorCancel">Отмена</button><button class="fm-btn primary" id="fmEditorSave">Сохранить</button></div></div></section></div>
 <div class="loading-overlay" id="loadingOverlay">
   <div class="spinner"></div>
   <div class="loading-text">Сохранение в GitHub...</div>
@@ -795,6 +822,281 @@ async function cleanupEmptyGroupIndices({ silent = false } = {}){
 /* ============================================================
    CHANGE DATA REPO + REBIND
    ============================================================ */
+/* ============================================================
+   TRANSFER DATA REPOSITORY
+   Копирует файлы тестов и group-индексы, проверяет копии,
+   переключает базу и только затем предлагает удалить оригиналы.
+   ============================================================ */
+async function transferDataRepo(newRepo){
+  if (!DB) return;
+  newRepo = (newRepo || '').trim();
+  if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(newRepo)){
+    await uiAlert('Ошибка', 'Неверный формат репозитория. Укажите owner/repo или owner/repo/shard.');
+    return;
+  }
+
+  const parsed = splitRepoPath(newRepo);
+  const targetRepo = parsed.repo;
+  const requestedPrefix = parsed.prefix ? parsed.prefix.split('/').filter(Boolean)[0] : '';
+  const testIds = Object.keys(DB.tests || {});
+  if (!testIds.length){
+    await uiAlert('Перенос', 'В базе нет тестов для переноса.');
+    return;
+  }
+
+  const sourceRepos = Array.from(new Set(testIds.map(id => DB.tests[id].repo).filter(Boolean)));
+  if (!sourceRepos.length){
+    await uiAlert('Ошибка', 'У тестов не указаны исходные репозитории.');
+    return;
+  }
+
+  const confirm = await uiConfirm(
+    'Копирование в новый репозиторий',
+    `Назначение: ${targetRepo}${requestedPrefix ? '/' + requestedPrefix : ''}\n` +
+    `Исходные репозитории: ${sourceRepos.join(', ')}\n` +
+    `Тестов: ${testIds.length}\n\n` +
+    'Файлы будут скопированы, повторно прочитаны и сверены. База переключится только после успешной проверки. Старые файлы автоматически не удаляются.',
+    'Начать копирование', false
+  );
+  if (!confirm) return;
+
+  showLoading('Подготовка переноса...');
+  const sourceSnapshots = new Map();
+  const destinationFiles = new Map();
+  const sourceToDestination = new Map();
+  const groupSources = new Map();
+  const groupDestinationPaths = [];
+  let copied = 0;
+
+  const sourceKey = (repo, path) => repo + '::' + String(path).replace(/^\/+/, '');
+  const mapPath = (repo, oldPath) => {
+    const clean = String(oldPath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!clean) throw new Error('Обнаружен пустой путь файла.');
+    const key = sourceKey(repo, clean);
+    if (sourceToDestination.has(key)) return sourceToDestination.get(key);
+    const segments = clean.split('/').filter(Boolean);
+    const fileName = segments.pop();
+    const shard = requestedPrefix || segments[0] || randHex(10);
+    const nextPath = shard + '/' + fileName;
+    sourceToDestination.set(key, nextPath);
+    return nextPath;
+  };
+
+  async function readSource(repo, path){
+    const key = sourceKey(repo, path);
+    if (sourceSnapshots.has(key)) return sourceSnapshots.get(key);
+    const result = await ghGetFile(repo, path);
+    if (result.content === null) throw new Error(`Не найден исходный файл: ${repo}/${path}`);
+    const snapshot = { repo, path, content: result.content, sha: result.sha };
+    sourceSnapshots.set(key, snapshot);
+    return snapshot;
+  }
+
+  function stageDestination(path, content, source){
+    const existing = destinationFiles.get(path);
+    if (existing && existing.content !== content){
+      throw new Error(`Конфликт путей: несколько исходных файлов должны попасть в ${targetRepo}/${path}, но их содержимое различается. Укажите отдельный shard или устраните конфликт.`);
+    }
+    if (existing) existing.sources.push(source);
+    else destinationFiles.set(path, { path, content, sources: [source] });
+  }
+
+  try {
+    const branch = await detectDefaultBranch(targetRepo);
+    if (!branch) throw new Error(`Нет доступа к целевому репозиторию ${targetRepo}. Проверьте его существование и права токена.`);
+
+    // 1. Читаем все файлы тестов и формируем новую карту путей.
+    const nextDB = JSON.parse(JSON.stringify(DB));
+    for (const id of testIds){
+      const meta = nextDB.tests[id];
+      const sourceRepo = meta.repo;
+      if (!sourceRepo) throw new Error(`У теста ${id} не указан исходный репозиторий.`);
+      const oldPaths = meta.parts && meta.parts.length ? meta.parts.slice() : [meta.file];
+      if (!oldPaths[0]) throw new Error(`У теста ${id} не указан файл.`);
+      const newPaths = [];
+      for (const oldPath of oldPaths){
+        const snapshot = await readSource(sourceRepo, oldPath);
+        const newPath = mapPath(sourceRepo, oldPath);
+        stageDestination(newPath, snapshot.content, snapshot);
+        newPaths.push(newPath);
+      }
+      meta.repo = targetRepo;
+      meta.file = newPaths[0];
+      meta.parts = meta.parts && meta.parts.length ? newPaths : null;
+      meta.prefix = newPaths[0].split('/')[0];
+    }
+
+    // 2. Собираем все group-индексы из DB и MANIFEST.
+    const groupsByRepo = new Map();
+    for (const entry of DB.repos || []){
+      if (!entry.repo) continue;
+      const set = groupsByRepo.get(entry.repo) || new Set();
+      for (const path of entry.groups || []) set.add(path);
+      groupsByRepo.set(entry.repo, set);
+    }
+    for (const [repo, paths] of Object.entries(MANIFEST?.groups || {})){
+      const set = groupsByRepo.get(repo) || new Set();
+      for (const path of paths || []) set.add(path);
+      groupsByRepo.set(repo, set);
+    }
+
+    // 3. Читаем индексы, переписываем в них file/parts и ставим копии в очередь.
+    for (const [repo, paths] of groupsByRepo.entries()){
+      for (const groupPath of paths){
+        const snapshot = await readSource(repo, groupPath);
+        let entries;
+        try { entries = JSON.parse(snapshot.content); }
+        catch(e){ throw new Error(`Повреждён group-индекс ${repo}/${groupPath}: некорректный JSON.`); }
+        if (!Array.isArray(entries)) throw new Error(`Group-индекс ${repo}/${groupPath} должен содержать массив.`);
+
+        const rewritten = [];
+        for (const entry of entries){
+          const item = { ...entry };
+          if (item.file){
+            const fileSnapshot = await readSource(repo, item.file);
+            const newFile = mapPath(repo, item.file);
+            stageDestination(newFile, fileSnapshot.content, fileSnapshot);
+            item.file = newFile;
+          }
+          if (Array.isArray(item.parts)){
+            const newParts = [];
+            for (const part of item.parts){
+              const partSnapshot = await readSource(repo, part);
+              const newPart = mapPath(repo, part);
+              stageDestination(newPart, partSnapshot.content, partSnapshot);
+              newParts.push(newPart);
+            }
+            item.parts = newParts;
+          }
+          rewritten.push(item);
+        }
+
+        const newGroupPath = mapPath(repo, groupPath);
+        stageDestination(newGroupPath, JSON.stringify(rewritten, null, 2), snapshot);
+        groupDestinationPaths.push(newGroupPath);
+        groupSources.set(sourceKey(repo, groupPath), snapshot);
+      }
+    }
+
+    // 4. Записываем файлы. Существующий файл допускается только при полном совпадении.
+    const files = Array.from(destinationFiles.values());
+    let index = 0;
+    for (const file of files){
+      index++;
+      showLoading(`Копирование ${index}/${files.length}...`);
+      const existing = await ghGetFile(targetRepo, file.path);
+      if (existing.content !== null){
+        if (existing.content !== file.content){
+          throw new Error(`В целевом репозитории уже существует файл с другим содержимым: ${targetRepo}/${file.path}. Ничего не перезаписываю.`);
+        }
+      } else {
+        await ghPutFile(targetRepo, file.path, file.content, null, 'transfer data files');
+        copied++;
+      }
+    }
+
+    // 5. Повторно читаем каждую копию и сравниваем содержимое.
+    let verified = 0;
+    for (const file of files){
+      showLoading(`Проверка копий ${verified + 1}/${files.length}...`);
+      const check = await ghGetFile(targetRepo, file.path);
+      if (check.content === null || check.content !== file.content){
+        throw new Error(`Проверка копии не пройдена: ${targetRepo}/${file.path}. Исходная база не переключена.`);
+      }
+      verified++;
+    }
+
+    // 6. Переключаем метаданные только после успешного копирования и сверки.
+    const oldDB = DB;
+    const oldManifest = MANIFEST;
+    const uniqueGroups = Array.from(new Set(groupDestinationPaths));
+    nextDB.repos = [{ repo: targetRepo, groups: uniqueGroups }];
+    nextDB.rawBranch = branch;
+
+    const nextManifest = JSON.parse(JSON.stringify(MANIFEST || {}));
+    nextManifest.dataRepos = [{
+      repo: targetRepo,
+      prefix: requestedPrefix || (files[0]?.path.split('/')[0] || ''),
+      bytes: files.reduce((sum, f) => sum + bytesOf(f.content), 0),
+      files: files.length
+    }];
+    nextManifest.activeDataRepo = targetRepo;
+    nextManifest.groups = { [targetRepo]: uniqueGroups };
+    nextManifest.activeGroup = uniqueGroups.length ? { [targetRepo]: uniqueGroups[0] } : {};
+
+    try {
+      DB = nextDB;
+      MANIFEST = nextManifest;
+      await Promise.race([
+        queueSaveChain(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Таймаут сохранения XDataBase.json (30с)')), 30000))
+      ]);
+      await saveManifest();
+      testCache.clear();
+      renderTree();
+      refreshSelects({ keep: true });
+    } catch(saveError){
+      DB = oldDB;
+      MANIFEST = oldManifest;
+      throw new Error(`Файлы скопированы и проверены, но переключение базы не завершилось: ${saveError.message}. Старые файлы сохранены; копии в новом репозитории можно оставить и повторить переключение.`);
+    }
+
+    hideLoading();
+    await uiAlert(
+      'Копирование завершено',
+      `Файлов проверено: ${verified}\nНовых файлов записано: ${copied}\nТестов перенесено: ${testIds.length}\nНовый репозиторий: ${targetRepo}\n\nБаза уже переключена на новый репозиторий. Старые файлы пока сохранены.`
+    );
+
+    // 7. Удаление оригиналов — отдельное, необязательное и подтверждаемое действие.
+    const oldCopies = [];
+    for (const snapshot of sourceSnapshots.values()){
+      const newPath = sourceToDestination.get(sourceKey(snapshot.repo, snapshot.path));
+      if (snapshot.repo === targetRepo && snapshot.path === newPath) continue;
+      oldCopies.push(snapshot);
+    }
+    if (oldCopies.length){
+      const deleteOld = await uiConfirm(
+        'Удалить старые файлы?',
+        `Копии в новом репозитории проверены, база переключена.\n\n` +
+        `Будет удалено старых файлов: ${oldCopies.length}\n` +
+        `Исходные репозитории: ${Array.from(new Set(oldCopies.map(x => x.repo))).join(', ')}\n\n` +
+        'Удаляются только файлы тестов и group-индексы, участвовавшие в переносе. Остальные файлы и сами репозитории не затрагиваются. Рекомендуется сначала убедиться, что тесты открываются.',
+        'Удалить старые файлы', false
+      );
+      if (deleteOld){
+        const errors = [];
+        let removed = 0;
+        for (let i = 0; i < oldCopies.length; i++){
+          const old = oldCopies[i];
+          showLoading(`Удаление старых файлов ${i + 1}/${oldCopies.length}...`);
+          try {
+            const current = await ghGetFile(old.repo, old.path);
+            if (current.content === null) continue;
+            if (current.content !== old.content){
+              errors.push(`${old.repo}/${old.path}: файл изменился после копирования, пропущен`);
+              continue;
+            }
+            await ghDeleteFile(old.repo, old.path, current.sha);
+            removed++;
+          } catch(e){ errors.push(`${old.repo}/${old.path}: ${e.message}`); }
+        }
+        hideLoading();
+        await uiAlert(
+          errors.length ? 'Удаление завершено с предупреждениями' : 'Старые файлы удалены',
+          `Удалено: ${removed}\nОшибок/пропусков: ${errors.length}` + (errors.length ? `\n\n${errors.slice(0, 15).join('\n')}` : '')
+        );
+      }
+    }
+  } catch(e){
+    await uiAlert(
+      'Перенос не завершён',
+      `${e.message}\n\nТекущая база не переключается до полной проверки копий. Если часть файлов уже успела скопироваться, они останутся в новом репозитории; исходные файлы не удаляются.`
+    );
+  } finally {
+    hideLoading();
+  }
+}
+
 async function changeDataRepo(newRepo){
   if (!DB) return;
   newRepo = (newRepo || '').trim();
@@ -1778,11 +2080,31 @@ async function showStorageModal() {
     bodyHTML: html,
     bodyStyle: 'max-height: 70vh; overflow-y: auto; padding-right: 8px;',
     buttons: [
+      { text: 'Файловый проводник', class: 'btn-accent', onClick: async () => { openFileManager(); }},
       { text: 'Проверка целостности', class: 'btn-dark', onClick: async () => { await checkIntegrity(); }},
       { text: 'Починить пути шардов', class: 'btn-dark', onClick: async () => { await repairShardPaths({ silent: false }); }},
       { text: 'Очистить пустые индексы', class: 'btn-dark', onClick: async () => { await cleanupEmptyGroupIndices({ silent: false }); }},
-      { text: 'Перепривязать тесты', class: 'btn-accent', onClick: async () => { await rebindAllTests(); }},
-      { text: 'Сменить репозиторий', class: 'btn-dark', onClick: async () => {
+      { text: 'Копировать в новый репозиторий', class: 'btn-accent', onClick: async () => {
+          const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
+          const val = await openModal({
+            title: 'Копирование data-файлов',
+            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Укажите новый репозиторий назначения. Файлы будут скопированы и проверены до переключения базы. Можно указать <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/shard</code>.</div><input type="text" class="setting-input" id="transferRepoInput" value="${esc(current)}" placeholder="owner/repo" style="margin-bottom:0;">`,
+            buttons: [
+              { text: 'Отмена', class: 'btn-dark', value: false },
+              { text: 'Копировать', class: 'btn-accent', onClick: () => {
+                const v = ($('transferRepoInput')?.value || '').trim();
+                if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)) {
+                  uiAlert('Ошибка', 'Неверный формат репозитория. Укажите owner/name или owner/name/shard.');
+                  return false;
+                }
+                return v;
+              }}
+            ]
+          });
+          if (val) await transferDataRepo(val);
+        }},
+      { text: 'Перепривязать уже перенесённые файлы', class: 'btn-dark', onClick: async () => { await rebindAllTests(); }},
+      { text: 'Сменить репозиторий (без копирования)', class: 'btn-dark', onClick: async () => {
           const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
           const val = await openModal({
             title: 'Сменить data-репозиторий',
@@ -1867,6 +2189,115 @@ async function checkIntegrity() {
   await uiAlert('Найдены ошибки', msg);
 }
 
+
+/* ============================================================
+   XADMIN FILE MANAGER
+   GitHub Contents API explorer with safe copy/move/delete/editor.
+   ============================================================ */
+const FM = { repo:'', branch:'', path:'', tree:[], selected:new Set(), active:null, editor:null, busy:false };
+const fm$ = id => document.getElementById(id);
+const fmIcon = name => ({folder:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>',file:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v18h16V8z"/><path d="M14 2v6h6"/></svg>'})[name];
+function fmEncodePath(path){ return String(path||'').split('/').filter(Boolean).map(encodeURIComponent).join('/'); }
+function fmApiPath(repo,path){ return `https://api.github.com/repos/${repo}/contents/${fmEncodePath(path)}`; }
+function fmSetStatus(msg){ if(fm$('fmStatus')) fm$('fmStatus').textContent=msg; }
+function fmSetBusy(v){ FM.busy=v; ['fmRefresh','fmNewFolder','fmNewFile','fmCopy','fmMove','fmDelete','fmOpen'].forEach(id=>{const el=fm$(id);if(el)el.disabled=v;}); }
+function fmCollectRepos(){ const set=new Set(); for(const m of Object.values(DB?.tests||{})) if(m.repo)set.add(m.repo); for(const r of DB?.repos||[])if(r.repo)set.add(r.repo); for(const r of MANIFEST?.dataRepos||[])if(r.repo)set.add(r.repo); return [...set].sort(); }
+async function fmListTree(repo,branch){
+  const br=await ghFetch(`https://api.github.com/repos/${repo}/branches/${encodeURIComponent(branch)}`); if(!br.ok)throw new Error(`Не удалось получить ветку ${branch}: ${br.status}`); const bd=await br.json();
+  const tr=await ghFetch(`https://api.github.com/repos/${repo}/git/trees/${bd.commit.commit.tree.sha}?recursive=1`); if(!tr.ok)throw new Error(`Не удалось прочитать дерево: ${tr.status}`); const data=await tr.json(); if(data.truncated)throw new Error('GitHub вернул усечённое дерево репозитория. Откройте конкретную папку позже или уменьшите размер репозитория.');
+  return (data.tree||[]).filter(x=>x.type==='blob').map(x=>({path:x.path,size:x.size||0,sha:x.sha,type:'file'}));
+}
+function fmChildren(){ const prefix=FM.path?FM.path+'/':''; const found=new Map(); for(const f of FM.tree){ if(!f.path.startsWith(prefix))continue; const rest=f.path.slice(prefix.length); if(!rest)continue; const parts=rest.split('/'); if(parts.length>1){const name=parts[0];if(!found.has(name))found.set(name,{name,type:'dir',path:prefix+name,size:0,count:0});found.get(name).count++;}else found.set(parts[0],{name:parts[0],type:'file',path:f.path,size:f.size,sha:f.sha}); }
+  return [...found.values()].sort((a,b)=>a.type===b.type?a.name.localeCompare(b.name):a.type==='dir'?-1:1);
+}
+function fmRender(){
+  const crumbs=fm$('fmCrumbs'); const bits=FM.path?FM.path.split('/'):[]; crumbs.innerHTML=`<span class="fm-crumb ${bits.length?'':'current'}" data-path="">${esc(FM.repo||'Репозиторий')}</span>`+bits.map((b,i)=>`<span style="color:var(--border)">›</span><span class="fm-crumb ${i===bits.length-1?'current':''}" data-path="${esc(bits.slice(0,i+1).join('/'))}">${esc(b)}</span>`).join('');
+  const q=(fm$('fmSearch').value||'').trim().toLowerCase(); let rows=fmChildren(); if(q){const matches=FM.tree.filter(f=>f.path.toLowerCase().includes(q));const found=new Map();for(const f of matches){const rel=f.path.split('/');let acc='';for(let i=0;i<rel.length;i++){acc+=(acc?'/':'')+rel[i];if(i<rel.length-1){if(!found.has(acc))found.set(acc,{name:rel[i],type:'dir',path:acc,size:0,count:FM.tree.filter(z=>z.path.startsWith(acc+'/')).length});}else found.set(acc,{name:rel[i],type:'file',path:f.path,size:f.size,sha:f.sha});}}rows=[...found.values()];} const rootCount=fmChildren().length;
+  fm$('fmCount').textContent=`${rows.length} из ${rootCount} объектов · выбрано ${FM.selected.size}`;
+  if(!rows.length){fm$('fmFiles').innerHTML=`<div class="fm-empty">${q?'Ничего не найдено':'Папка пуста'}</div>`;return;}
+  fm$('fmFiles').innerHTML=rows.map(x=>{const selected=FM.selected.has(x.path);return `<div class="fm-file ${selected?'selected':''}" data-fmpath="${esc(x.path)}" data-fmtype="${x.type}"><input class="fm-check" type="checkbox" data-fmcheck="${esc(x.path)}" ${selected?'checked':''} aria-label="Выбрать ${esc(x.name)}"><span>${fmIcon(x.type==='dir'?'folder':'file')}</span><div style="min-width:0"><div class="fm-file-name">${esc(x.name)}</div><div class="fm-file-meta">${x.type==='dir'?`Папка · ${x.count} файлов внутри`:`Файл · ${fmtBytes(x.size)}`}</div></div><span class="fm-file-size">${x.type==='file'?fmtBytes(x.size):''}</span></div>`;}).join('');
+  fmRenderSide();
+}
+function fmRenderSide(){const el=fm$('fmSide');if(!FM.active){el.innerHTML='<div class="fm-side-empty">Выберите файл или папку, чтобы увидеть свойства и доступные действия.</div>';return;}const x=FM.active;const count=x.type==='dir'?FM.tree.filter(f=>f.path.startsWith(x.path+'/')).length:0;el.innerHTML=`<h3>Свойства объекта</h3><div style="display:flex;align-items:center;gap:9px;margin:12px 0 16px">${fmIcon(x.type==='dir'?'folder':'file')}<b style="font-size:13px;word-break:break-word">${esc(x.name)}</b></div><div class="fm-side-row"><span>Тип</span><span>${x.type==='dir'?'Папка':'Файл'}</span></div><div class="fm-side-row"><span>Путь</span><span>${esc(x.path)}</span></div><div class="fm-side-row"><span>Размер</span><span>${x.type==='file'?fmtBytes(x.size):count+' файлов'}</span></div>${x.sha?`<div class="fm-side-row"><span>SHA</span><span>${esc(x.sha.slice(0,12))}…</span></div>`:''}<div style="display:grid;gap:8px;margin-top:18px"><button class="fm-btn" id="fmSideOpen">Открыть</button><button class="fm-btn" id="fmSideCopy">Копировать</button><button class="fm-btn" id="fmSideMove">Переместить</button><button class="fm-btn danger" id="fmSideDelete">Удалить</button></div>`;
+  fm$('fmSideOpen').onclick=()=>fmOpenActive();fm$('fmSideCopy').onclick=()=>fmTransfer('copy');fm$('fmSideMove').onclick=()=>fmTransfer('move');fm$('fmSideDelete').onclick=()=>fmDeleteSelected();
+}
+async function fmLoad(){if(!FM.repo)return;fmSetBusy(true);fmSetStatus('Загрузка дерева GitHub…');try{FM.branch=await detectDefaultBranch(FM.repo);if(!FM.branch)throw new Error('Нет доступа к репозиторию или не удалось определить ветку.');FM.tree=await fmListTree(FM.repo,FM.branch);FM.selected.clear();FM.active=null;fmRender();fmSetStatus(`${FM.repo} · ${FM.branch} · загружено ${FM.tree.length} файлов`);}catch(e){fm$('fmFiles').innerHTML=`<div class="fm-empty" style="color:var(--bad)">${esc(e.message)}</div>`;fmSetStatus('Ошибка загрузки');}finally{fmSetBusy(false);}}
+function openFileManager(){if(!DB){uiAlert('Ошибка','Сначала подключитесь к GitHub.');return;}const repos=fmCollectRepos();if(!repos.length){uiAlert('Проводник','В базе пока нет подключённых data-репозиториев.');return;}FM.repo=repos[0];FM.path='';FM.tree=[];FM.selected.clear();FM.active=null;fm$('fmRepo').innerHTML=repos.map(r=>`<option value="${esc(r)}">${esc(r)}</option>`).join('');fm$('fmRepo').value=FM.repo;fm$('fmOverlay').classList.add('show');fm$('fmOverlay').setAttribute('aria-hidden','false');fmLoad();}
+function fmNavigate(path){FM.path=path||'';FM.selected.clear();FM.active=null;fmRender();}
+function fmGetFile(path){return FM.tree.find(f=>f.path===path);}
+async function fmReadFrom(repo,path){const res=await ghFetch(fmApiPath(repo,path));if(!res.ok)throw new Error(`Не удалось прочитать ${repo}/${path}: ${res.status}`);const d=await res.json();if(Array.isArray(d))throw new Error('Выберите файл, а не папку.');if(d.encoding!=='base64'||typeof d.content!=='string')throw new Error(`GitHub не вернул содержимое файла ${path} в base64 (возможно, файл слишком большой).`);const rawBase64=d.content.replace(/\s/g,'');const bin=atob(rawBase64);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));let content=null;try{content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch(e){}return {content,rawBase64,sha:d.sha,size:bytes.length};}
+async function fmRead(path){return fmReadFrom(FM.repo,path);}
+async function fmWrite(repo,path,content,sha,message){if(new TextEncoder().encode(content).length>LIMIT_FILE)throw new Error(`Файл превышает лимит xAdmin ${fmtBytes(LIMIT_FILE)}.`);await ghPutFile(repo,path,content,sha,message||`xAdmin: ${path}`);}
+async function fmWriteRaw(repo,path,base64,message){const res=await ghFetch(fmApiPath(repo,path),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message||`xAdmin: ${path}`,content:base64})});if(!res.ok){const t=await res.text();throw new Error(`Не удалось записать ${repo}/${path}: HTTP ${res.status}. ${t.slice(0,160)}`);}}
+function fmHighlight(){
+  const text=fm$('fmEditorText').value;const path=FM.editor?.path||'';let html=esc(text);
+  if(path.toLowerCase().endsWith('.json')){
+    html=html.replace(/(&quot;(?:\\.|[^&])*?&quot;)(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b/g,(m,str,keyEnd,word)=>{if(str)return `<span class="${keyEnd?'fm-token-key':'fm-token-string'}">${str}</span>${keyEnd||''}`;if(word)return `<span class="fm-token-bool">${word}</span>`;return `<span class="fm-token-number">${m}</span>`;});
+  }
+  fm$('fmEditorHighlight').firstElementChild.innerHTML=html+'\n';fm$('fmEditorGutter').textContent=Array.from({length:Math.max(1,text.split('\n').length)},(_,i)=>i+1).join('\n');
+}
+function fmEditorSyncScroll(){const ta=fm$('fmEditorText'),pre=fm$('fmEditorHighlight'),gut=fm$('fmEditorGutter');pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft;gut.scrollTop=ta.scrollTop;}
+async function fmOpenActive(){const x=FM.active;if(!x||x.type!=='file')return uiAlert('Редактор','Выберите файл.');try{fmSetStatus('Чтение файла…');const f=await fmRead(x.path);if(f.content===null)throw new Error('Это бинарный файл. Его можно копировать, перемещать и удалять, но текстовый редактор его не открывает.');FM.editor={path:x.path,sha:f.sha,original:f.content};fm$('fmEditorTitle').textContent=x.path;fm$('fmEditorText').value=f.content;fmHighlight();fmEditorSyncScroll();fm$('fmEditorHint').textContent=`${fmtBytes(f.size)} · ${x.path.endsWith('.json')?'JSON: проверка перед сохранением':'Текстовый файл'}`;fm$('fmEditorOverlay').classList.add('show');fm$('fmEditorOverlay').setAttribute('aria-hidden','false');fmSetStatus('Файл открыт');}catch(e){uiAlert('Ошибка чтения',e.message);}}
+async function fmSaveEditor(){if(!FM.editor)return;const content=fm$('fmEditorText').value;const path=FM.editor.path;if(path.toLowerCase().endsWith('.json')){try{JSON.parse(content);}catch(e){return uiAlert('Некорректный JSON',`Сохранение отменено. Ошибка: ${e.message}`);}}if(!(await uiConfirm('Сохранить файл',`Записать изменения в ${path}?`,'Сохранить')))return;try{fmSetBusy(true);fmSetStatus('Сохранение…');await fmWrite(FM.repo,path,content,FM.editor.sha,'xAdmin: edit '+path);fm$('fmEditorOverlay').classList.remove('show');FM.editor=null;await fmLoad();fmSetStatus('Изменения сохранены');}catch(e){uiAlert('Ошибка сохранения',e.message);}finally{fmSetBusy(false);}}
+async function fmPromptPath(title,placeholder,initial='',allowEmpty=false){const v=await openModal({title,bodyHTML:`<label style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">Относительный путь в репозитории</label><input id="fmPathInput" class="setting-input" style="margin:0" value="${esc(initial)}" placeholder="${esc(placeholder)}">`,buttons:[{text:'Отмена',class:'btn-dark',value:false},{text:'Продолжить',class:'btn-accent',onClick:()=>{const x=( $('fmPathInput')?.value||'').trim().replace(/^\/+|\/+$/g,'');if((!x&&!allowEmpty)||(x&&x.split('/').some(z=>!z||z==='.'||z==='..'))){uiAlert('Путь','Укажите корректный относительный путь без сегментов . и ..');return false;}return x;}}]});return v===false||v===null?null:v;}
+async function fmNewFolder(){const name=await fmPromptPath('Создать папку','например: архив/2026');if(!name)return;const path=[FM.path,name].filter(Boolean).join('/')+'/.gitkeep';try{fmSetBusy(true);await fmWrite(FM.repo,path,'','', 'xAdmin: create folder');await fmLoad();fmNavigate(FM.path);}catch(e){uiAlert('Не удалось создать папку',e.message);}finally{fmSetBusy(false);}}
+async function fmNewFile(){const name=await fmPromptPath('Создать файл','например: notes.json');if(!name)return;const path=[FM.path,name].filter(Boolean).join('/');if(FM.tree.some(f=>f.path===path))return uiAlert('Файл существует','Файл с таким путём уже существует.');try{const ext=path.toLowerCase().endsWith('.json')?'{}\n':'';fmSetBusy(true);await fmWrite(FM.repo,path,ext,null,'xAdmin: create '+path);await fmLoad();FM.active={name:path.split('/').pop(),path,type:'file',size:ext.length};fmRenderSide();await fmOpenActive();}catch(e){uiAlert('Не удалось создать файл',e.message);}finally{fmSetBusy(false);}}
+function fmSelectedItems(){const paths=[...FM.selected];if(!paths.length&&FM.active)paths.push(FM.active.path);return [...new Set(paths)].map(p=>{const exact=fmGetFile(p);if(exact)return {...exact,type:'file',name:p.split('/').pop()};const dir=FM.tree.some(f=>f.path.startsWith(p+'/'));return dir?{path:p,name:p.split('/').pop(),type:'dir'}:null;}).filter(Boolean);}
+async function fmApplyMoveReferences(mapping){
+  const repo=FM.repo;let changed=false;
+  for(const meta of Object.values(DB?.tests||{})){
+    if(meta.repo!==repo)continue;
+    if(meta.file&&mapping.has(meta.file)){meta.file=mapping.get(meta.file);meta.prefix=meta.file.split('/')[0]||meta.prefix;changed=true;}
+    if(Array.isArray(meta.parts)){const next=meta.parts.map(p=>mapping.get(p)||p);if(next.some((p,i)=>p!==meta.parts[i])){meta.parts=next;if(meta.file)meta.prefix=meta.file.split('/')[0]||meta.prefix;changed=true;}}
+  }
+  const repoEntry=(DB.repos||[]).find(r=>r.repo===repo);
+  const groupPaths=new Set([...(repoEntry?.groups||[]),...((MANIFEST?.groups||{})[repo]||[])]);
+  const nextGroups=[];
+  for(const oldPath of groupPaths){
+    if(mapping.has(oldPath))changed=true;
+    const targetPath=mapping.get(oldPath)||oldPath;
+    let file;try{file=await fmRead(targetPath===oldPath?oldPath:targetPath);}catch(e){try{file=await fmRead(oldPath);}catch(_){continue;}}
+    let entries;try{entries=JSON.parse(file.content);}catch(e){continue;}
+    let touched=false;
+    for(const entry of entries){if(entry.file&&mapping.has(entry.file)){entry.file=mapping.get(entry.file);touched=true;}if(Array.isArray(entry.parts)){const next=entry.parts.map(p=>mapping.get(p)||p);if(next.some((p,i)=>p!==entry.parts[i])){entry.parts=next;touched=true;}}}
+    if(touched){const path=targetPath;const existing=await ghFetch(fmApiPath(repo,path));let sha=null;if(existing.ok)sha=(await existing.json()).sha;await fmWrite(repo,path,JSON.stringify(entries,null,2),sha,'xAdmin: update moved file references');}
+    nextGroups.push(targetPath);
+  }
+  if(repoEntry)repoEntry.groups=[...new Set((repoEntry.groups||[]).map(p=>mapping.get(p)||p))];
+  MANIFEST=MANIFEST||{};MANIFEST.groups=MANIFEST.groups||{};MANIFEST.activeGroup=MANIFEST.activeGroup||{};
+  if(MANIFEST.groups[repo])MANIFEST.groups[repo]=[...new Set(MANIFEST.groups[repo].map(p=>mapping.get(p)||p))];
+  if(MANIFEST.activeGroup[repo]&&mapping.has(MANIFEST.activeGroup[repo]))MANIFEST.activeGroup[repo]=mapping.get(MANIFEST.activeGroup[repo]);
+  if(changed){for(const id of Object.keys(DB.tests||{}))testCache.delete(id);await saveManifest();await queueSaveChain();}
+}
+async function fmChooseDestination(defaultPath){
+  const repos=fmCollectRepos();const options=repos.map(r=>`<option value="${esc(r)}" ${r===FM.repo?'selected':''}>${esc(r)}</option>`).join('');
+  const result=await openModal({title:'Папка назначения',bodyHTML:`<label style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">Репозиторий назначения</label><select id="fmTargetRepo" class="setting-input" style="margin-bottom:12px">${options}</select><label style="display:block;font-size:12px;color:var(--muted);margin-bottom:7px">Папка назначения (пусто — корень)</label><input id="fmTargetPath" class="setting-input" style="margin:0" value="${esc(defaultPath)}" placeholder="например: archive/2026">`,buttons:[{text:'Отмена',class:'btn-dark',value:false},{text:'Продолжить',class:'btn-accent',onClick:()=>{const repo=fm$('fmTargetRepo').value;const path=(fm$('fmTargetPath').value||'').trim().replace(/^\/+|\/+$/g,'');if(path&&path.split('/').some(z=>!z||z==='.'||z==='..')){uiAlert('Путь','Укажите корректный относительный путь без сегментов . и ..');return false;}return {repo,path};}}]});return result||null;
+}
+async function fmTransfer(mode){
+  const items=fmSelectedItems();if(!items.length)return uiAlert('Выбор файлов','Сначала выберите файлы или папки.');
+  const destination=await fmChooseDestination(FM.path);if(!destination)return;
+  const destRepo=destination.repo,destBase=destination.path;
+  for(const it of items)if(destRepo===FM.repo&&(destBase===it.path||destBase.startsWith(it.path+'/')))return uiAlert('Недопустимый путь','Нельзя копировать или перемещать папку внутрь самой себя.');
+  const plan=[];for(const it of items){const files=it.type==='file'?[it]:FM.tree.filter(f=>f.path.startsWith(it.path+'/'));for(const f of files){const suffix=it.type==='file'?'':f.path.slice(it.path.length+1);const newPath=[destBase,it.name,suffix].filter(Boolean).join('/');if(destRepo===FM.repo&&newPath===f.path)continue;plan.push({oldPath:f.path,newPath,sha:f.sha});}}
+  if(!plan.length)return uiAlert('Операция','Нет файлов для обработки.');
+  const protectedPaths=new Set();for(const m of Object.values(DB?.tests||{}))if(m.repo===FM.repo){if(m.file)protectedPaths.add(m.file);for(const p of m.parts||[])protectedPaths.add(p);}for(const gf of (DB?.repos||[]).filter(r=>r.repo===FM.repo).flatMap(r=>r.groups||[]))protectedPaths.add(gf);for(const gf of ((MANIFEST?.groups||{})[FM.repo]||[]))protectedPaths.add(gf);
+  if(mode==='move'&&destRepo!==FM.repo){const blocked=plan.filter(f=>protectedPaths.has(f.oldPath));if(blocked.length)return uiAlert('Файлы используются xAdmin',`Нельзя перемещать между репозиториями файлы, связанные с тестами или групповыми индексами: это потребовало бы миграции структуры базы. Используйте «Копировать в новый репозиторий» в разделе хранилища для переноса тестовой базы.\n\n${blocked.slice(0,10).map(f=>f.oldPath).join('\n')}`);}
+  if(!(await uiConfirm(mode==='copy'?'Копирование':'Перемещение',`Операция: ${mode==='copy'?'копирование':'перемещение'}\nФайлов: ${plan.length}\nИсточник: ${FM.repo}\nНазначение: ${destRepo}${destBase?'/'+destBase:''}\n\nКаждая копия будет проверена. ${mode==='move'?'После проверки оригиналы будут удалены.':''}`,'Продолжить',mode==='move')))return;
+  try{
+    fmSetBusy(true);let done=0;const created=[];
+    for(const f of plan){const src=await fmReadFrom(FM.repo,f.oldPath);const existing=await ghFetch(fmApiPath(destRepo,f.newPath));if(existing.ok){const cur=await fmReadFrom(destRepo,f.newPath);if(cur.rawBase64!==src.rawBase64)throw new Error(`Конфликт: ${destRepo}/${f.newPath} уже существует и отличается. Ничего не перезаписано.`);created.push({...f,rawBase64:src.rawBase64,already:true});}else if(existing.status===404){await fmWriteRaw(destRepo,f.newPath,src.rawBase64,`xAdmin: ${mode} from ${FM.repo}/${f.oldPath}`);const verify=await fmReadFrom(destRepo,f.newPath);if(verify.rawBase64!==src.rawBase64)throw new Error(`Проверка копии не пройдена: ${destRepo}/${f.newPath}`);created.push({...f,rawBase64:src.rawBase64,already:false});}else throw new Error(`Проверка назначения ${destRepo}/${f.newPath}: HTTP ${existing.status}`);done++;fmSetStatus(`Скопировано и проверено: ${done}/${plan.length}`);}
+    if(mode==='move'){
+      if(destRepo===FM.repo){const mapping=new Map(created.map(f=>[f.oldPath,f.newPath]));await fmApplyMoveReferences(mapping);}
+      for(const f of created){const current=await fmReadFrom(FM.repo,f.oldPath);if(current.rawBase64!==f.rawBase64)throw new Error(`Оригинал изменился во время операции, он не удалён: ${f.oldPath}`);await ghDeleteFile(FM.repo,f.oldPath,current.sha);}
+    }
+    await fmLoad();fmNavigate(FM.path);fmSetStatus(`${mode==='copy'?'Скопировано':'Перемещено'} файлов: ${done}`);await uiAlert('Готово',`${mode==='copy'?'Скопировано':'Перемещено'} файлов: ${done}.${mode==='move'&&destRepo===FM.repo?' Ссылки тестов и групповые индексы синхронизированы.':''}`);
+  }catch(e){await uiAlert('Операция прервана',`${e.message}\n\nУже созданные копии могут остаться в целевой папке. Исходные файлы удаляются только после проверки всех копий.`);await fmLoad();}finally{fmSetBusy(false);}
+}
+async function fmDeleteSelected(){const items=fmSelectedItems();if(!items.length)return uiAlert('Удаление','Выберите файлы или папки.');const paths=[];for(const it of items){if(it.type==='file')paths.push(it.path);else for(const f of FM.tree.filter(f=>f.path.startsWith(it.path+'/')))paths.push(f.path);}const protectedPaths=new Set();for(const m of Object.values(DB?.tests||{}))if(m.repo===FM.repo){if(m.file)protectedPaths.add(m.file);for(const p of m.parts||[])protectedPaths.add(p);}for(const gf of (DB?.repos||[]).filter(r=>r.repo===FM.repo).flatMap(r=>r.groups||[]))protectedPaths.add(gf);for(const gf of ((MANIFEST?.groups||{})[FM.repo]||[]))protectedPaths.add(gf);const uniquePaths=[...new Set(paths)];const blocked=uniquePaths.filter(p=>protectedPaths.has(p));if(blocked.length)return uiAlert('Файлы используются xAdmin',`Нельзя удалить файлы, на которые ссылается база или групповые индексы. Сначала переместите их через функцию «Переместить», которая обновляет ссылки.\n\n${blocked.slice(0,12).join('\n')}`);if(!(await uiConfirm('Удалить объекты',`Будет удалено файлов: ${uniquePaths.length}\n\nУдаление необратимо.`,'Удалить',true)))return;try{fmSetBusy(true);for(let i=0;i<uniquePaths.length;i++){const f=await fmRead(uniquePaths[i]);await ghDeleteFile(FM.repo,uniquePaths[i],f.sha);fmSetStatus(`Удаление: ${i+1}/${uniquePaths.length}`);}FM.selected.clear();FM.active=null;await fmLoad();fmSetStatus(`Удалено файлов: ${uniquePaths.length}`);}catch(e){uiAlert('Ошибка удаления',e.message);await fmLoad();}finally{fmSetBusy(false);}}
+function fmBind(){fm$('fmClose').onclick=()=>{fm$('fmOverlay').classList.remove('show');fm$('fmOverlay').setAttribute('aria-hidden','true');};fm$('fmRefresh').onclick=fmLoad;fm$('fmRepo').onchange=()=>{FM.repo=fm$('fmRepo').value;FM.path='';fmLoad();};fm$('fmSearch').oninput=fmRender;fm$('fmNewFolder').onclick=fmNewFolder;fm$('fmNewFile').onclick=fmNewFile;fm$('fmOpen').onclick=fmOpenActive;fm$('fmCopy').onclick=()=>fmTransfer('copy');fm$('fmMove').onclick=()=>fmTransfer('move');fm$('fmDelete').onclick=fmDeleteSelected;fm$('fmFiles').onclick=e=>{const check=e.target.closest('[data-fmcheck]');if(check){const p=check.dataset.fmcheck;check.checked?FM.selected.add(p):FM.selected.delete(p);const row=check.closest('.fm-file');row.classList.toggle('selected',check.checked);fm$('fmCount').textContent=`${fmChildren().length} объектов · выбрано ${FM.selected.size}`;return;}const row=e.target.closest('[data-fmpath]');if(!row)return;const p=row.dataset.fmpath;const type=row.dataset.fmtype;if(type==='dir'){fmNavigate(p);}else{FM.active=fmGetFile(p);fmRenderSide();}};fm$('fmCrumbs').onclick=e=>{const c=e.target.closest('[data-path]');if(c)fmNavigate(c.dataset.path);};fm$('fmSide').onclick=e=>{if(e.target.closest('#fmSideOpen'))fmOpenActive();};fm$('fmEditorClose').onclick=fm$('fmEditorCancel').onclick=()=>{fm$('fmEditorOverlay').classList.remove('show');FM.editor=null;};fm$('fmEditorSave').onclick=fmSaveEditor;fm$('fmEditorText').addEventListener('input',fmHighlight);fm$('fmEditorText').addEventListener('scroll',fmEditorSyncScroll);fm$('fmOverlay').addEventListener('click',e=>{if(e.target===fm$('fmOverlay'))fm$('fmClose').click();});fm$('fmEditorOverlay').addEventListener('click',e=>{if(e.target===fm$('fmEditorOverlay'))fm$('fmEditorCancel').click();});document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(fm$('fmEditorOverlay').classList.contains('show'))fm$('fmEditorCancel').click();else if(fm$('fmOverlay').classList.contains('show'))fm$('fmClose').click();}});}
+fmBind();
+
+
 /* ============================================================
    MODAL
    ============================================================ */
@@ -1874,6 +2305,7 @@ const modalStack = [];
 function openModal({ title, bodyHTML, buttons, bodyStyle = '' }) {
   return new Promise(resolve => {
     const ov = $('uiModal');
+    ov.style.zIndex = $('fmOverlay')?.classList.contains('show') ? '130' : '';
     $('uiModalTitle').textContent = title;
     $('uiModalBody').innerHTML = bodyHTML;
     $('uiModalBody').style.cssText = bodyStyle;
@@ -1885,7 +2317,7 @@ function openModal({ title, bodyHTML, buttons, bodyStyle = '' }) {
       entry.closed = true;
       const idx = modalStack.lastIndexOf(entry);
       if (idx !== -1) modalStack.splice(idx, 1);
-      if (!modalStack.length) ov.classList.remove('show');
+      if (!modalStack.length) { ov.classList.remove('show'); ov.style.zIndex = ''; }
       resolve(result);
     }
     entry.doClose = doClose;
