@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "id": "FtEBJZLOcZeSk",
+    "title": "Зимняя сессия: 2026",
+    "file": "cd66746214/6a16c534e437p1.json",
+    "parts": [
+      "cd66746214/6a16c534e437p1.json",
+      "b24f8a16ed/6a16c534e437p2.json",
+      "d49e19abbe/6a16c534e437p3.json"
+    ],
+    "blobs": [],
+    "fileSizes": {
+      "cd66746214/6a16c534e437p1.json": 511730,
+      "b24f8a16ed/6a16c534e437p2.json": 511898,
+      "d49e19abbe/6a16c534e437p3.json": 179992
+    },
+    "questionCount": 1559,
+    "bytes": 1203620,
+    "updatedAt": 1797546121836
+  }
+]
