@@ -1,0 +1,76 @@
+{
+  "siteTitle": "Consultantᵝ",
+  "universities": [
+    {
+      "name": "АНО ВО «Научно-клинический центр имени Башларова»",
+      "faculties": [
+        {
+          "name": "Стоматологический факультет",
+          "courses": [
+            {
+              "name": "3 Курс",
+              "subjects": [
+                {
+                  "name": "Философия",
+                  "testIds": [
+                    "NSjCQ5dtOt4i8"
+                  ]
+                },
+                {
+                  "name": "Иммунология",
+                  "testIds": [
+                    "oaPwYk3Mb6Kca"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "repos": [
+    {
+      "repo": "wwwdigital/Consultant",
+      "groups": [
+        "cd66746214/3fabb51eca.json"
+      ]
+    }
+  ],
+  "tests": {
+    "oaPwYk3Mb6Kca": {
+      "repo": "wwwdigital/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/3b1cd4a3da86.json",
+      "parts": null,
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/3b1cd4a3da86.json": 96430
+      },
+      "title": "Аттестация: 26.11.2026",
+      "questionCount": 150,
+      "bytes": 96430
+    },
+    "NSjCQ5dtOt4i8": {
+      "repo": "wwwdigital/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/3faf9bfb1cdcp1.json",
+      "parts": [
+        "cd66746214/3faf9bfb1cdcp1.json",
+        "cd66746214/3faf9bfb1cdcp2.json",
+        "cd66746214/3faf9bfb1cdcp3.json"
+      ],
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/3faf9bfb1cdcp1.json": 511730,
+        "cd66746214/3faf9bfb1cdcp2.json": 511898,
+        "cd66746214/3faf9bfb1cdcp3.json": 179992
+      },
+      "title": "Зимняя сессия: 2026",
+      "questionCount": 1559,
+      "bytes": 1203620
+    }
+  },
+  "chainRepo": null,
+  "rawBranch": "main"
+}
