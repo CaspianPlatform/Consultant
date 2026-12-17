@@ -143,12 +143,18 @@
   @media(min-width:761px) and (max-width:980px){.fm-json-tools{grid-template-columns:1fr 2fr}.fm-json-result-wrap{grid-column:1/-1;justify-content:flex-start}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:760px){.fm-overlay{padding:0}.fm-window{height:100dvh;height:100svh;width:100%;border-radius:0;border:0}.fm-main{grid-template-columns:1fr}.fm-side{display:none}.fm-toolbar{padding:9px}.fm-select{min-width:100%;width:100%}.fm-toolbar .fm-search{order:2;flex-basis:100%}.fm-toolbar .fm-btn{flex:1;padding:9px 6px;font-size:11px}.fm-head{padding:12px}.fm-file{padding:12px 8px}.fm-editor{width:100%;height:100dvh;height:100svh;border-radius:0;border:0}.fm-editor-head{padding:10px 12px;min-height:56px}.fm-editor-title{font-size:12px;max-width:calc(100vw - 90px)}.fm-json-tools{display:grid;grid-template-columns:1fr;gap:11px;padding:10px}.fm-json-view-switch,.fm-json-action-group{gap:6px}.fm-json-tools .fm-btn{width:100%;min-height:42px;font-size:12px}.fm-json-tools .fm-view-primary{min-height:44px}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fm-json-action-grid .fm-btn{justify-content:flex-start;padding:9px 10px}.fm-json-result-wrap{justify-content:flex-start;min-height:0}.fm-json-result{margin:0;padding:7px 10px;white-space:normal}.fm-codewrap{grid-template-columns:36px minmax(0,1fr)}.fm-gutter{padding:12px 6px 12px 0;font-size:12px}.fm-highlight,.fm-codearea textarea{padding:12px;font-size:13px;line-height:1.65;tab-size:2}.fm-editor-foot{padding:9px 10px;gap:8px;align-items:stretch;flex-direction:column}.fm-editor-foot>span{font-size:10px!important;line-height:1.35}.fm-editor-foot>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.fm-editor-foot .fm-btn{min-height:42px;font-size:13px}.fm-status{font-size:10px}}
 
+
+  .main-container{max-width:980px;padding:22px 18px 36px;gap:18px}
+  header{padding:13px max(16px,calc((100vw - 980px)/2));background:rgba(20,20,20,.94);backdrop-filter:blur(16px);border-bottom-color:rgba(255,255,255,.09)}
+  .header-title{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:.015em;font-weight:650;color:#f2f5f9}.brand-mark{display:block;flex:none;color:#dcecff;filter:drop-shadow(0 0 5px rgba(74,158,255,.18))}.header-title span{line-height:1}.home-hero-foot b{color:#dbeaff;font-weight:750}
+  .card{border-radius:14px;padding:20px;border-color:rgba(255,255,255,.09);box-shadow:0 8px 24px rgba(0,0,0,.12);transition:border-color .18s,transform .18s}.card h2{font-size:15px;letter-spacing:.01em}.setting-input,select,textarea{border-radius:9px}.btn{border-radius:9px}.nav-row,.test-item{border-radius:10px}
+  @media(max-width:600px){.main-container{padding:13px 12px 26px;gap:13px}.card{padding:15px}}
 </style>
 </head>
 <body>
 
 <header>
-  <div class="header-title">xAdmin</div>
+  <div class="header-title" aria-label="xAdmin"><svg class="brand-mark" width="25" height="25" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M5 5L23 23M23 5L5 23" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"/><path d="M14 2.8V25.2M2.8 14H25.2" stroke="var(--accent)" stroke-width=".8" stroke-linecap="round" opacity=".8"/></svg><span>xAdmin</span></div>
   <div style="display:flex; align-items:center; gap:8px;">
     <button class="btn btn-dark hidden" id="headerStorageBtn" title="Хранилище и статистика" style="padding: 6px 10px;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -166,6 +172,7 @@
 </header>
 
 <div class="main-container">
+
   <div class="card" id="settingsCard">
     <h2>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"></path><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -600,32 +607,40 @@ function shardBytes(repo, shard){
   let total = 0;
   for (const t of Object.values(DB.tests || {})){
     if (t.repo !== repo) continue;
+    if (t.fileSizes && typeof t.fileSizes === 'object'){
+      for (const [path, size] of Object.entries(t.fileSizes)) if (shardFromPath(path) === shard) total += Number(size) || 0;
+      continue;
+    }
     const paths = [t.file, ...(Array.isArray(t.parts) ? t.parts : [])].filter(Boolean);
-    const belongs = paths.some(path => shardFromPath(path) === shard) || (!paths.length && t.prefix === shard);
-    if (belongs) total += Number(t.bytes) || 0;
+    if (paths.some(path => shardFromPath(path) === shard) || (!paths.length && t.prefix === shard)) total += Number(t.bytes) || 0;
   }
   return total;
 }
 
-// Выбирает shard с учётом размера новой записи, а не только текущей занятости.
 function ensureShardForRepo(repo, incomingBytes = 0){
   if (!MANIFEST) MANIFEST = {};
   MANIFEST.dataRepos = MANIFEST.dataRepos || [];
   let info = MANIFEST.dataRepos.find(r => r.repo === repo);
-  if (!info){
-    info = { repo, prefix: randHex(10), bytes: 0, files: 0 };
-    MANIFEST.dataRepos.push(info);
-  }
+  if (!info){ info = { repo, prefix: randHex(10), bytes: 0, files: 0 }; MANIFEST.dataRepos.push(info); }
   if (!info.prefix){
     const tWithPrefix = Object.values(DB.tests || {}).find(t => t.repo === repo && t.prefix);
     info.prefix = tWithPrefix?.prefix ? String(tWithPrefix.prefix).split('/').filter(Boolean)[0] : randHex(10);
   }
   const projected = shardBytes(repo, info.prefix) + Math.max(0, Number(incomingBytes) || 0);
-  if (projected > LIMIT_SHARD){
-    info.prefix = randHex(10);
-  }
+  if (projected > LIMIT_SHARD) info.prefix = randHex(10);
   saveManifest();
   return info.prefix;
+}
+
+// Резервирует место с учётом уже подготовленных файлов текущего сохранения.
+function allocateShard(repo, size, staged){
+  if (size > LIMIT_FILE) throw new Error('Внутренний файл превышает лимит 600 КБ.');
+  let shard = staged.currentShard || ensureShardForRepo(repo, 0);
+  let used = shardBytes(repo, shard) + (staged.get(shard) || 0);
+  if (used + size > LIMIT_SHARD){ shard = randHex(10); staged.currentShard = shard; }
+  else staged.currentShard = shard;
+  staged.set(shard, (staged.get(shard) || 0) + size);
+  return shard;
 }
 
 function removeGroupRef(repo, group){
@@ -1624,114 +1639,113 @@ async function ensureGroup(repo){
 }
 
 function splitTestIfNeeded(test){
-  const base = randHex(12);
-  const full = JSON.stringify(test, null, 2);
-  if (bytesOf(full) <= LIMIT_FILE) return { parts: null, files: [{ name: base + '.json', content: full }] };
-
+  const base = randHex(12), files = [], blobPaths = [];
   const questions = Array.isArray(test.questions) ? test.questions : [];
-  if (!questions.length) throw new Error('Тест превышает лимит файла, но не содержит вопросов для разделения.');
-  const rawItems = Array.isArray(test.raw) ? test.raw : (typeof test.raw === 'string' && test.raw ? [test.raw] : []);
-  const chunks = [];
-  let current = [];
-  for (let i = 0; i < questions.length; i++){
-    const candidate = { id: test.id, title: test.title, partIndex: chunks.length + 1, totalParts: 1, questions: [...current, questions[i]] };
-    if (bytesOf(JSON.stringify(candidate, null, 2)) > LIMIT_FILE){
-      if (!current.length) throw new Error(`Вопрос ${i+1} сам по себе превышает лимит файла ${Math.round(LIMIT_FILE/1024)} КБ.`);
-      chunks.push(current);
-      current = [questions[i]];
-      const single = { id: test.id, title: test.title, partIndex: chunks.length + 1, totalParts: 1, questions: current };
-      if (bytesOf(JSON.stringify(single, null, 2)) > LIMIT_FILE) throw new Error(`Вопрос ${i+1} сам по себе превышает лимит файла ${Math.round(LIMIT_FILE/1024)} КБ.`);
-    } else current.push(questions[i]);
+  const hasRaw = test.raw !== undefined && test.raw !== null && !(typeof test.raw === 'string' && !test.raw.length) && !(Array.isArray(test.raw) && !test.raw.length);
+  const rawValue = test.raw;
+  const safeQuestion = (question, index) => {
+    const serialized = JSON.stringify(question);
+    if (bytesOf(serialized) <= 420 * 1024) return question;
+    // Большой объект вопроса сериализуется без потери структуры и режется по Unicode code points.
+    const chars = Array.from(serialized), chunks = []; let current = '';
+    for (const ch of chars){
+      const next = current + ch;
+      if (bytesOf(JSON.stringify({kind:'xadmin-question-chunk',data:next})) > 470 * 1024 && current){ chunks.push(current); current = ch; }
+      else current = next;
+    }
+    if (current) chunks.push(current);
+    const names = chunks.map((part, i) => {
+      const name = base + '_q' + (index + 1) + '_' + (i + 1) + '.json';
+      files.push({name,content:JSON.stringify({kind:'xadmin-question-chunk',data:part})});
+      blobPaths.push(name); return name;
+    });
+    return {__xadminQuestionBlob:{chunks:names}};
+  };
+  const normalized = questions.map(safeQuestion);
+  const build = (qs, i, total) => { const o={id:test.id,title:test.title,partIndex:i,totalParts:total,questions:qs}; if(i===1 && hasRaw)o.raw=rawValue; return o; };
+  const full = JSON.stringify(test,null,2);
+  if (bytesOf(full) <= LIMIT_FILE && !files.length) return {parts:null,files:[{name:base+'.json',content:full}],blobs:[]};
+  if (!normalized.length) throw new Error('Тест превышает лимит 600 КБ, но в нём нет вопросов для разбиения.');
+  const questionFiles=[]; let current=[];
+  const fits = (arr, idx) => bytesOf(JSON.stringify(build(arr,idx,999),null,2)) <= 500*1024;
+  for(let i=0;i<normalized.length;i++){
+    if(fits(current.concat([normalized[i]]),questionFiles.length+1)){current.push(normalized[i]);continue;}
+    if(!current.length) throw new Error('Не удалось разместить вопрос в части теста.');
+    questionFiles.push(current); current=[normalized[i]];
+    if(!fits(current,questionFiles.length+1)) throw new Error('Вопрос слишком велик для безопасного разбиения.');
   }
-  if (current.length) chunks.push(current);
-  const files = chunks.map((qs, i) => {
-    const payload = { id: test.id, title: test.title, partIndex: i + 1, totalParts: chunks.length, questions: qs };
-    // Исходный raw сохраняется в первой части, чтобы не терять данные при split.
-    if (i === 0 && rawItems.length) payload.raw = rawItems;
-    const content = JSON.stringify(payload, null, 2);
-    if (bytesOf(content) > LIMIT_FILE) throw new Error(`Часть ${i+1} превышает лимит файла после сериализации.`);
-    return { name: base + 'p' + (i + 1) + '.json', content };
-  });
-  return { parts: files.map(f => f.name), files };
+  if(current.length)questionFiles.push(current);
+  const partFiles=questionFiles.map((qs,i)=>({name:base+'p'+(i+1)+'.json',content:JSON.stringify(build(qs,i+1,questionFiles.length),null,2)}));
+  files.push(...partFiles);
+  for(const f of files) if(bytesOf(f.content)>LIMIT_FILE)throw new Error('Внутренний файл превысил лимит 600 КБ.');
+  return {parts:partFiles.map(f=>f.name),files,blobs:blobPaths};
 }
 
 async function saveTest(test){
   const questions = test.questions || parseRawSmart(cleanRaw(test.raw));
-  const record = { id: test.id, title: test.title, raw: test.raw, questions };
-  const { parts, files } = splitTestIfNeeded(record);
-  const totalBytes = files.reduce((n, f) => n + bytesOf(f.content), 0);
-  if (files.some(f => bytesOf(f.content) > LIMIT_FILE)) throw new Error('Одна из частей превышает LIMIT_FILE. Сохранение отменено.');
-  if (totalBytes > LIMIT_SHARD) throw new Error('Тест целиком превышает лимит одного шарда. Уменьшите объём теста или настройте меньший размер частей.');
-
-  const repo = await ensureDataRepo(totalBytes);
-  const shard = ensureShardForRepo(repo, totalBytes);
-  const group = await ensureGroup(repo);
-  const putFiles = files.map(f => ({ name: shard + '/' + String(f.name).split('/').pop(), content: f.content }));
-
-  // Сначала записываем все новые файлы и проверяем read-back. DB и индексы пока не меняются.
-  for (const f of putFiles){
-    await ghPutFile(repo, f.name, f.content, null, 'stage test shard');
-    const check = await ghGetFile(repo, f.name);
-    if (!check.content || check.content !== f.content) throw new Error(`Проверка записанного файла не пройдена: ${f.name}. Ссылки базы не изменены.`);
-    try { JSON.parse(check.content); } catch { throw new Error(`Записанный файл не является корректным JSON: ${f.name}.`); }
+  const record = { id:test.id,title:test.title,raw:test.raw,questions };
+  const {parts,files,blobs=[]} = splitTestIfNeeded(record);
+  if(files.some(f=>bytesOf(f.content)>LIMIT_FILE))throw new Error('Один из файлов превышает лимит 600 КБ.');
+  const totalBytes=files.reduce((n,f)=>n+bytesOf(f.content),0);
+  const repo=await ensureDataRepo(Math.min(totalBytes,LIMIT_REPO));
+  const group=await ensureGroup(repo);
+  const staged=new Map(), putFiles=[];
+  for(const f of files){
+    const size=bytesOf(f.content), shard=allocateShard(repo,size,staged);
+    putFiles.push({name:shard+'/'+String(f.name).split('/').pop(),content:f.content,size});
   }
-
-  const oldMeta = DB.tests[test.id] || null;
-  const metaEntry = { id: test.id, title: test.title, file: putFiles[0].name, parts: parts ? putFiles.map(f => f.name) : null, questionCount: questions.length, bytes: totalBytes, updatedAt: Date.now() };
-  const existingIdx = group.entries.findIndex(e => e.id === test.id);
-  if (existingIdx >= 0) group.entries[existingIdx] = metaEntry; else group.entries.push(metaEntry);
-  const groupStr = JSON.stringify(group.entries, null, 2);
-  if (bytesOf(groupStr) > LIMIT_FILE) throw new Error('Групповой индекс превышает LIMIT_FILE. Тестовые файлы записаны как неиспользуемые части; база не переключена.');
-
-  // Индекс обновляется только после успешной записи и проверки всех частей.
-  await ghPutFile(repo, group.file, groupStr, group.sha, 'commit test group index');
-  const groupCheck = await ghGetFile(repo, group.file);
-  if (!groupCheck.content || groupCheck.content !== groupStr) throw new Error('Не удалось подтвердить обновление группового индекса. Запись базы не выполнена.');
-
-  DB.tests[test.id] = { repo, prefix: shard, file: metaEntry.file, parts: metaEntry.parts, title: test.title, questionCount: metaEntry.questionCount, bytes: metaEntry.bytes };
-  if (!DB.repos.find(r => r.repo === repo)) DB.repos.push({ repo, groups: [] });
-  const repoObj = DB.repos.find(r => r.repo === repo);
-  if (!repoObj.groups.includes(group.file)) repoObj.groups.push(group.file);
+  // Сначала записываем все части и blob-фрагменты, проверяя каждую запись чтением.
+  for(const f of putFiles){
+    await ghPutFile(repo,f.name,f.content,null,'stage test shard');
+    const check=await ghGetFile(repo,f.name);
+    if(!check.content||check.content!==f.content)throw new Error(`Проверка записанного файла не пройдена: ${f.name}. Индекс не переключён.`);
+    JSON.parse(check.content);
+  }
+  const oldMeta=DB.tests[test.id]||null;
+  const partNames=parts?putFiles.filter(f=>parts.some(n=>f.name.endsWith('/'+n))).map(f=>f.name):null;
+  const blobNames=putFiles.filter(f=>blobs.some(n=>f.name.endsWith('/'+n))).map(f=>f.name);
+  const fileSizes=Object.fromEntries(putFiles.map(f=>[f.name,f.size]));
+  const metaEntry={id:test.id,title:test.title,file:partNames?partNames[0]:putFiles[0].name,parts:partNames,blobs:blobNames,fileSizes,questionCount:questions.length,bytes:totalBytes,updatedAt:Date.now()};
+  const idx=group.entries.findIndex(e=>e.id===test.id); if(idx>=0)group.entries[idx]=metaEntry;else group.entries.push(metaEntry);
+  const groupStr=JSON.stringify(group.entries,null,2);
+  if(bytesOf(groupStr)>LIMIT_FILE)throw new Error('Групповой индекс превышает лимит 600 КБ. Данные записаны как неиспользуемые файлы, ссылки базы не переключены.');
+  await ghPutFile(repo,group.file,groupStr,group.sha,'commit test group index');
+  const groupCheck=await ghGetFile(repo,group.file);
+  if(!groupCheck.content||groupCheck.content!==groupStr)throw new Error('Не удалось подтвердить обновление группового индекса.');
+  const firstShard=shardFromPath(metaEntry.file);
+  DB.tests[test.id]={repo,prefix:firstShard,file:metaEntry.file,parts:metaEntry.parts,blobs:metaEntry.blobs,fileSizes:metaEntry.fileSizes,title:test.title,questionCount:metaEntry.questionCount,bytes:metaEntry.bytes};
+  if(!DB.repos.find(r=>r.repo===repo))DB.repos.push({repo,groups:[]});
+  const repoObj=DB.repos.find(r=>r.repo===repo);if(!repoObj.groups.includes(group.file))repoObj.groups.push(group.file);
   testCache.delete(test.id);
-
-  // Пересчитываем учётные показатели по известным записям DB, не накапливаем инкременты.
-  const repoEntry = MANIFEST.dataRepos.find(r => r.repo === repo);
-  if (repoEntry){
-    const metas = Object.values(DB.tests).filter(m => m.repo === repo);
-    repoEntry.bytes = metas.reduce((n, m) => n + (Number(m.bytes) || 0), 0);
-    repoEntry.files = metas.reduce((n, m) => n + (Array.isArray(m.parts) ? m.parts.length : (m.file ? 1 : 0)), 0);
-  }
+  const repoEntry=MANIFEST.dataRepos.find(r=>r.repo===repo);
+  if(repoEntry){const metas=Object.values(DB.tests).filter(m=>m.repo===repo);repoEntry.bytes=metas.reduce((n,m)=>n+(Number(m.bytes)||0),0);repoEntry.files=metas.reduce((n,m)=>n+(m.fileSizes?Object.keys(m.fileSizes).length:(Array.isArray(m.parts)?m.parts.length:(m.file?1:0))),0);}
   await saveManifest();
-  try { await queueSaveChain(); } catch(e){ console.error('Не удалось сохранить chain после commit теста:', e); throw e; }
-
-  // Старые файлы не удаляются автоматически: это отдельная очистка после проверки всех ссылок.
-  if (oldMeta) console.info('Старые файлы теста оставлены без изменений; их можно удалять только после проверки нулевых ссылок.');
+  try{await queueSaveChain();}catch(e){console.error('Не удалось сохранить chain после commit теста:',e);throw e;}
+  if(oldMeta)console.info('Старые файлы теста оставлены без изменений.');
   return metaEntry;
 }
 
 async function loadTest(id){
-  if (testCache.has(id)) return testCache.get(id);
-  const meta = DB.tests[id];
-  if (!meta) throw new Error('Тест не найден');
+  if(testCache.has(id))return testCache.get(id);
+  const meta=DB.tests[id];if(!meta)throw new Error('Тест не найден');
   let result;
-  if (!meta.parts){
-    const f = await ghGetFile(meta.repo, meta.file);
-    if (!f.content) throw new Error('Файл теста не найден: ' + meta.file);
-    try { result = JSON.parse(f.content); }
-    catch(e){ throw new Error('Файл теста повреждён: ' + meta.file); }
-  } else {
-    const parts = [];
-    for (const p of meta.parts){
-      const f = await ghGetFile(meta.repo, p);
-      if (!f.content) throw new Error('Часть не найдена: ' + p);
-      try { parts.push(JSON.parse(f.content)); }
-      catch(e){ throw new Error('Часть повреждена: ' + p); }
-    }
-    result = { id: id, title: parts[0].title, questions: [], raw: [] };
-    for (const p of parts){ result.questions.push(...(p.questions || [])); if (Array.isArray(p.raw)) result.raw.push(...p.raw); else if (typeof p.raw === 'string' && p.raw) result.raw.push(p.raw); }
+  if(!meta.parts){const f=await ghGetFile(meta.repo,meta.file);if(!f.content)throw new Error('Файл теста не найден: '+meta.file);try{result=JSON.parse(f.content);}catch(e){throw new Error('Файл теста повреждён: '+meta.file);}}
+  else{
+    const parts=[];for(const path of meta.parts){const f=await ghGetFile(meta.repo,path);if(!f.content)throw new Error('Часть не найдена: '+path);try{parts.push(JSON.parse(f.content));}catch(e){throw new Error('Часть повреждена: '+path);}}
+    result={id,title:parts[0].title,questions:[],raw:[]};
+    for(const part of parts){result.questions.push(...(part.questions||[]));if(Array.isArray(part.raw))result.raw.push(...part.raw);else if(typeof part.raw==='string'&&part.raw)result.raw.push(part.raw);}
+    if(!result.raw.length)delete result.raw;
   }
-  testCache.set(id, result);
-  return result;
+  // Восстанавливаем вынесенные большие вопросы до передачи редактору.
+  for(let i=0;i<(result.questions||[]).length;i++){
+    const ref=result.questions[i]?.__xadminQuestionBlob;
+    if(ref&&Array.isArray(ref.chunks)){
+      const blobPathMap=new Map((meta.blobs||[]).map(path=>[String(path).split('/').pop(),path]));
+      let serialized='';for(const rawPath of ref.chunks){const path=blobPathMap.get(String(rawPath).split('/').pop())||rawPath;const f=await ghGetFile(meta.repo,path);if(!f.content)throw new Error('Фрагмент большого вопроса не найден: '+path);const piece=JSON.parse(f.content);if(piece.kind!=='xadmin-question-chunk'||typeof piece.data!=='string')throw new Error('Повреждён фрагмент большого вопроса: '+path);serialized+=piece.data;}
+      result.questions[i]=JSON.parse(serialized);
+    }
+  }
+  testCache.set(id,result);return result;
 }
 
 async function deleteTestById(id, { force = false } = {}){
@@ -1747,7 +1761,7 @@ async function deleteTestById(id, { force = false } = {}){
     }
   }
   const errors = [];
-  const filesToDelete = meta.parts ? meta.parts.slice() : [meta.file];
+  const filesToDelete = [...(meta.parts ? meta.parts.slice() : [meta.file]), ...(Array.isArray(meta.blobs) ? meta.blobs : [])];
   for (const f of filesToDelete){
     try { await ghDeleteFile(meta.repo, f, null); }
     catch(e){ console.error('Не удалось удалить файл', f, e); errors.push(f + ': ' + e.message); }
