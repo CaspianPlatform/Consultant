@@ -48,6 +48,25 @@
       "title": "Аттестация: 26.11.2026",
       "questionCount": 150,
       "bytes": 96430
+    },
+    "NSjCQ5dtOt4i8": {
+      "repo": "wwwdigital/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/3faf9bfb1cdcp1.json",
+      "parts": [
+        "cd66746214/3faf9bfb1cdcp1.json",
+        "cd66746214/3faf9bfb1cdcp2.json",
+        "cd66746214/3faf9bfb1cdcp3.json"
+      ],
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/3faf9bfb1cdcp1.json": 511730,
+        "cd66746214/3faf9bfb1cdcp2.json": 511898,
+        "cd66746214/3faf9bfb1cdcp3.json": 179992
+      },
+      "title": "Зимняя сессия: 2026",
+      "questionCount": 1559,
+      "bytes": 1203620
     }
   },
   "rawBranch": "main",
