@@ -12,9 +12,7 @@
               "subjects": [
                 {
                   "name": "Философия",
-                  "testIds": [
-                    "hBhnIqyO7Kgue"
-                  ]
+                  "testIds": []
                 },
                 {
                   "name": "Иммунология",
@@ -61,14 +59,6 @@
     }
   ],
   "tests": {
-    "hBhnIqyO7Kgue": {
-      "repo": "wwwdigital/Consultant",
-      "file": "31d2156b6b/92b18f45edbap1.json",
-      "parts": null,
-      "title": "Экзамен: Зимняя сессия 2026",
-      "questionCount": 1559,
-      "bytes": 697559
-    },
     "AbAOH0j11sx2h": {
       "repo": "wwwdigital/Consultant",
       "file": "31d2156b6b/a81aefee2cb6.json",
