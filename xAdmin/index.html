@@ -613,21 +613,6 @@ function ensureShardForRepo(repo){
   return info.prefix;
 }
 
-function findBrokenShardTests(){
-  if (!DB || !DB.tests) return [];
-  const broken = [];
-  for (const tid of Object.keys(DB.tests)){
-    const t = DB.tests[tid];
-    const paths = [];
-    if (t.file) paths.push(t.file);
-    if (Array.isArray(t.parts)) paths.push(...t.parts);
-    for (const p of paths){
-      if (normalizeShardPath(p) !== p){ broken.push(tid); break; }
-    }
-  }
-  return broken;
-}
-
 function removeGroupRef(repo, group){
   for (const r of (DB.repos || [])){
     if (r.repo === repo && Array.isArray(r.groups)){
@@ -641,97 +626,6 @@ function removeGroupRef(repo, group){
     const files = (MANIFEST.groups && MANIFEST.groups[repo]) || [];
     MANIFEST.activeGroup[repo] = files.length ? files[files.length - 1] : null;
   }
-}
-
-async function repairShardPaths({ silent = false } = {}){
-  const broken = findBrokenShardTests();
-  const brokenGroups = [];
-  for (const repoObj of (DB.repos || [])){
-    for (const g of (repoObj.groups || [])){
-      if (normalizeShardPath(g) !== g) brokenGroups.push({ repo: repoObj.repo, group: g, fixed: normalizeShardPath(g) });
-    }
-  }
-  if (!broken.length && !brokenGroups.length){
-    if (!silent) await uiAlert('Починка путей', 'Проблем не найдено: пути в порядке.');
-    return 0;
-  }
-  if (!silent){
-    const ok = await uiConfirm(
-      'Починка путей шардов',
-      `Найдено тестов с проблемными путями: ${broken.length}.\n` +
-      `Найдено групп с проблемными путями: ${brokenGroups.length}.\n\n` +
-      `После шарда будет оставлен только <file>.json (без промежуточных папок и X). Файлы в GitHub будут переименованы.\n\nПродолжить?`,
-      'Починить',
-      false
-    );
-    if (!ok) return 0;
-  }
-
-  showLoading('Починка путей шардов...');
-  let fixed = 0;
-  const errors = [];
-
-  for (const tid of broken){
-    const t = DB.tests[tid];
-    const oldPaths = [];
-    if (t.file) oldPaths.push(t.file);
-    if (Array.isArray(t.parts)) oldPaths.push(...t.parts);
-    const newPaths = oldPaths.map(normalizeShardPath);
-
-    for (let i = 0; i < oldPaths.length; i++){
-      const oldP = oldPaths[i];
-      const newP = newPaths[i];
-      if (oldP === newP) continue;
-      try {
-        const f = await ghGetFile(t.repo, oldP);
-        if (!f.content) throw new Error('файл не найден: ' + oldP);
-        await ghPutFile(t.repo, newP, f.content, null, 'repair shard path');
-        await ghDeleteFile(t.repo, oldP, f.sha);
-      } catch (e){
-        errors.push(`${tid}: ${oldP} → ${newP}: ${e.message}`);
-        continue;
-      }
-    }
-
-    if (t.file) t.file = normalizeShardPath(t.file);
-    if (Array.isArray(t.parts)) t.parts = t.parts.map(normalizeShardPath);
-    fixed++;
-  }
-
-  for (const bg of brokenGroups){
-    try {
-      const f = await ghGetFile(bg.repo, bg.group);
-      if (!f.content) throw new Error('группа не найдена: ' + bg.group);
-      await ghPutFile(bg.repo, bg.fixed, f.content, null, 'repair group path');
-      await ghDeleteFile(bg.repo, bg.group, f.sha);
-    } catch (e){
-      errors.push(`group ${bg.group} → ${bg.fixed}: ${e.message}`);
-    }
-  }
-  for (const repoObj of (DB.repos || [])){
-    repoObj.groups = (repoObj.groups || []).map(normalizeShardPath);
-  }
-  if (MANIFEST && MANIFEST.groups){
-    for (const repo of Object.keys(MANIFEST.groups)){
-      MANIFEST.groups[repo] = MANIFEST.groups[repo].map(normalizeShardPath);
-    }
-  }
-  if (MANIFEST && MANIFEST.activeGroup){
-    for (const repo of Object.keys(MANIFEST.activeGroup)){
-      MANIFEST.activeGroup[repo] = normalizeShardPath(MANIFEST.activeGroup[repo]);
-    }
-  }
-
-  saveManifest();
-  await queueSaveChain();
-  hideLoading();
-
-  if (errors.length){
-    await uiAlert('Починка завершена с ошибками', `Исправлено: ${fixed}\nОшибок: ${errors.length}\n\n` + errors.slice(0, 10).join('\n'));
-  } else if (!silent){
-    await uiAlert('Готово', `Исправлено тестов: ${fixed}. Пути шардов приведены в порядок.`);
-  }
-  return fixed;
 }
 
 async function cleanupEmptyGroupIndices({ silent = false } = {}){
@@ -1092,129 +986,6 @@ async function transferDataRepo(newRepo){
       'Перенос не завершён',
       `${e.message}\n\nТекущая база не переключается до полной проверки копий. Если часть файлов уже успела скопироваться, они останутся в новом репозитории; исходные файлы не удаляются.`
     );
-  } finally {
-    hideLoading();
-  }
-}
-
-async function changeDataRepo(newRepo){
-  if (!DB) return;
-  newRepo = (newRepo || '').trim();
-  if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(newRepo)){
-    await uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
-    return;
-  }
-  const { repo: realRepo, prefix: rawPrefix } = splitRepoPath(newRepo);
-  const prefix = rawPrefix ? rawPrefix.split('/').filter(Boolean)[0] : '';
-
-  const oldRepos = (DB.repos || []).map(r => r.repo).filter(Boolean);
-  const oldTests = Object.keys(DB.tests || {}).filter(tid => DB.tests[tid].repo !== realRepo);
-  const ok = await uiConfirm(
-    'Смена data-репозитория',
-    `Заменить repo на «${realRepo}»${prefix ? ' (шард: ' + prefix + ')' : ''}?\n\n` +
-    `Старых repo: ${oldRepos.length ? oldRepos.join(', ') : '—'}\n` +
-    `Тестов к перепривязке: ${oldTests.length}\n\n` +
-    `Файлы НЕ перечитываются — только перезаписываются пути и сохраняется XDataBase.json.`,
-    'Применить',
-    false
-  );
-  if (!ok) return;
-
-  showLoading('Перепривязка...');
-  try {
-    if (DB.repos && DB.repos.length){
-      for (const r of DB.repos) r.repo = realRepo;
-      const groups = new Set();
-      for (const r of DB.repos) (r.groups || []).forEach(g => groups.add(g));
-      DB.repos = [{ repo: realRepo, groups: Array.from(groups) }];
-    } else {
-      DB.repos = [{ repo: realRepo, groups: [] }];
-    }
-
-    for (const tid of Object.keys(DB.tests || {})){
-      DB.tests[tid].repo = realRepo;
-      DB.tests[tid].prefix = prefix || undefined;
-      if (prefix && DB.tests[tid].file && !DB.tests[tid].file.startsWith(prefix + '/')){
-        DB.tests[tid].file = prefix + '/' + DB.tests[tid].file;
-      }
-      if (prefix && Array.isArray(DB.tests[tid].parts)){
-        DB.tests[tid].parts = DB.tests[tid].parts.map(p => p.startsWith(prefix + '/') ? p : prefix + '/' + p);
-      }
-    }
-
-    MANIFEST = MANIFEST || {};
-    MANIFEST.dataRepos = [{ repo: realRepo, prefix: prefix || '', bytes: 0, files: 0 }];
-    MANIFEST.activeDataRepo = realRepo;
-
-    if (MANIFEST.groups){
-      const allGroups = new Set();
-      for (const repo of Object.keys(MANIFEST.groups)){
-        (MANIFEST.groups[repo] || []).forEach(g => allGroups.add(g));
-      }
-      MANIFEST.groups = {};
-      MANIFEST.groups[realRepo] = Array.from(allGroups).map(g => prefix && !g.startsWith(prefix + '/') ? prefix + '/' + g : g);
-    }
-    if (MANIFEST.activeGroup){
-      const firstActive = Object.values(MANIFEST.activeGroup)[0];
-      MANIFEST.activeGroup = {};
-      if (firstActive) MANIFEST.activeGroup[realRepo] = prefix && !firstActive.startsWith(prefix + '/') ? prefix + '/' + firstActive : firstActive;
-    }
-
-    const br = await detectDefaultBranch(realRepo);
-    if (br) DB.rawBranch = br; else DB.rawBranch = DB.rawBranch || 'main';
-
-    await Promise.race([
-      queueSaveChain(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('Таймаут сохранения XDataBase.json (30с)')), 30000))
-    ]);
-    saveManifest();
-    renderTree();
-    refreshSelects({ keep: true });
-
-    const count = Object.keys(DB.tests || {}).length;
-    const branchNote = br ? `\nВетка: ${br}` : '';
-    await uiAlert('Готово', `Все ${count} тест(ов) перепривязано на «${realRepo}»${prefix ? ' (шард ' + prefix + ')' : ''}.${branchNote}\n\nНажмите «Проверка целостности», чтобы убедиться, что raw-ссылки доступны.`);
-  } catch(e){
-    await uiAlert('Ошибка', e.message);
-  } finally {
-    hideLoading();
-  }
-}
-
-async function rebindAllTests(){
-  if (!DB) return;
-  const tids = Object.keys(DB.tests || {});
-  if (!tids.length){ await uiAlert('Перепривязка', 'В базе нет тестов.'); return; }
-
-  const currentRepo = (DB.repos && DB.repos[0] && DB.repos[0].repo) || MANIFEST?.activeDataRepo || '';
-  const inputHTML = `
-    <div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">
-      Укажите data-репозиторий, куда перенесены файлы тестов:<br>
-      <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/shard</code>
-    </div>
-    <input type="text" class="setting-input" id="rebindRepoInput" value="${esc(currentRepo)}" placeholder="owner/repo" style="margin-bottom:0;">
-  `;
-  try {
-    const newRepo = await openModal({
-      title: 'Перепривязать тесты',
-      bodyHTML: inputHTML,
-      buttons: [
-        { text: 'Отмена', class: 'btn-dark', value: false },
-        { text: 'Перепривязать', class: 'btn-accent', onClick: () => {
-          const v = ($('rebindRepoInput')?.value || '').trim();
-          if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
-            uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
-            return false;
-          }
-          return v;
-        }}
-      ]
-    });
-    if (!newRepo) return;
-    await changeDataRepo(newRepo);
-  } catch(e){
-    hideLoading();
-    await uiAlert('Ошибка перепривязки', e.message);
   } finally {
     hideLoading();
   }
@@ -2027,6 +1798,7 @@ async function showStorageModal() {
   const manifestMemory = localStorage.getItem(MANIFEST_KEY) ? localStorage.getItem(MANIFEST_KEY).length : 0;
 
   let html = `
+    <div style="font-size:14px;font-weight:700;color:var(--white);margin:2px 0 9px;">Память и статистика</div>
     <div class="mem-grid">
       <div class="mem-item"><div class="val">${uniCount}</div><div class="lbl">Вузов</div></div>
       <div class="mem-item"><div class="val">${facCount}</div><div class="lbl">Факультетов</div></div>
@@ -2082,7 +1854,6 @@ async function showStorageModal() {
     buttons: [
       { text: 'Файловый проводник', class: 'btn-accent', onClick: async () => { openFileManager(); }},
       { text: 'Проверка целостности', class: 'btn-dark', onClick: async () => { await checkIntegrity(); }},
-      { text: 'Починить пути шардов', class: 'btn-dark', onClick: async () => { await repairShardPaths({ silent: false }); }},
       { text: 'Очистить пустые индексы', class: 'btn-dark', onClick: async () => { await cleanupEmptyGroupIndices({ silent: false }); }},
       { text: 'Копировать в новый репозиторий', class: 'btn-accent', onClick: async () => {
           const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
@@ -2103,30 +1874,120 @@ async function showStorageModal() {
           });
           if (val) await transferDataRepo(val);
         }},
-      { text: 'Перепривязать уже перенесённые файлы', class: 'btn-dark', onClick: async () => { await rebindAllTests(); }},
-      { text: 'Сменить репозиторий (без копирования)', class: 'btn-dark', onClick: async () => {
-          const current = (DB.repos && DB.repos[0] && DB.repos[0].repo) || '';
-          const val = await openModal({
-            title: 'Сменить data-репозиторий',
-            bodyHTML: `<div style="font-size:14px; color:var(--muted); line-height:1.5; margin-bottom:12px;">Новый <code style="color:var(--accent);">owner/name</code> или <code style="color:var(--accent);">owner/name/shard</code> data-репозитория:</div><input type="text" class="setting-input" id="changeRepoInput" value="${esc(current)}" placeholder="owner/repo" style="margin-bottom:0;">`,
-            buttons: [
-              { text: 'Отмена', class: 'btn-dark', value: false },
-              { text: 'Применить', class: 'btn-accent', onClick: () => {
-                const v = ($('changeRepoInput')?.value || '').trim();
-                if (!/^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/.test(v)){
-                  uiAlert('Ошибка', 'Неверный формат репозитория.\n\nНужно: владелец/репозиторий (можно с папкой)\nПример: owner/repo\nПример с папкой: owner/repo/folder\n\nБез https://, без пробелов, без .git в конце.');
-                  return false;
-                }
-                return v;
-              }}
-            ]
-          });
-          if (val) await changeDataRepo(val);
-        }},
+      { text: 'Сменить owner GitHub', class: 'btn-dark', onClick: async () => { await changeGitHubOwnerFromAdmin(); }},
       { text: 'Обновить размеры', class: 'btn-dark', onClick: async () => { await refreshRepoSizes(); }},
       { text: 'Закрыть', class: 'btn-dark', value: true }
     ]
   });
+}
+
+async function changeGitHubOwnerFromAdmin(){
+  if (!DB || !cfg.siteRepo) return uiAlert('Ошибка', 'Сначала подключитесь к GitHub.');
+  const mainParts = String(cfg.siteRepo).split('/');
+  const oldOwner = mainParts[0] || '';
+  if (!oldOwner || !mainParts[1]) return uiAlert('Ошибка', 'Не удалось определить текущего owner основного репозитория.');
+
+  const newOwner = await openModal({
+    title: 'Сменить владельца GitHub',
+    bodyHTML: `<div style="font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:12px;">Текущий owner: <b style="color:var(--white)">${esc(oldOwner)}</b><br>Укажите новое имя пользователя или организации GitHub. Названия репозиториев и файлов сохранятся. Сначала переименование аккаунта/перенос репозиториев должен быть завершён на GitHub.</div><label for="newGitHubOwnerInput">Новый owner</label><input id="newGitHubOwnerInput" class="setting-input" autocomplete="off" placeholder="new-owner" style="margin-bottom:0;">`,
+    buttons:[
+      {text:'Отмена',class:'btn-dark',value:false},
+      {text:'Проверить и применить',class:'btn-accent',onClick:()=>{
+        const v=($('newGitHubOwnerInput')?.value||'').trim();
+        if(!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(v)){
+          uiAlert('Ошибка','Укажите корректное имя GitHub owner без слэшей и пробелов.');
+          return false;
+        }
+        if(v.toLowerCase()===oldOwner.toLowerCase()){
+          uiAlert('Информация','Новый owner совпадает с текущим.');
+          return false;
+        }
+        return v;
+      }}
+    ]
+  });
+  if(!newOwner) return;
+
+  const rewriteOwner=(full)=>{
+    if(!full || typeof full!=='string') return full;
+    const parts=full.split('/');
+    if(parts.length<2 || parts[0].toLowerCase()!==oldOwner.toLowerCase()) return full;
+    parts[0]=newOwner;
+    return parts.join('/');
+  };
+  const repoRoot=(full)=>String(full||'').split('/').slice(0,2).join('/');
+  const refs=new Set();
+  const addRef=(value)=>{ const updated=rewriteOwner(value); if(updated && updated!==value) refs.add(repoRoot(updated)); };
+
+  addRef(cfg.siteRepo);
+  addRef(DB.chainRepo);
+  for(const r of DB.repos||[]) addRef(r.repo);
+  for(const t of Object.values(DB.tests||{})) addRef(t?.repo);
+  for(const r of MANIFEST?.dataRepos||[]) addRef(r.repo);
+  for(const c of CHAIN||[]){
+    addRef(c.repo);
+    addRef(c.data?.next?.repo);
+  }
+  if(!refs.size) return uiAlert('Информация','В базе не найдено ссылок с текущим owner.');
+
+  showLoading('Проверка репозиториев под новым owner...');
+  try{
+    const repos=Array.from(refs);
+    for(let i=0;i<repos.length;i++){
+      const repo=repos[i];
+      const res=await ghFetch(`https://api.github.com/repos/${repo}`);
+      if(!res.ok){
+        const detail=await res.text().catch(()=> '');
+        throw new Error(`Репозиторий ${repo} недоступен (${res.status}). ${detail.slice(0,180)}\nПроверьте, что GitHub уже завершил переименование/перенос и токен имеет доступ.`);
+      }
+      const info=await res.json();
+      if(info.full_name && info.full_name.toLowerCase()!==repo.toLowerCase()){
+        throw new Error(`GitHub вернул неожиданный адрес ${info.full_name} вместо ${repo}. Изменения не применены.`);
+      }
+    }
+
+    // Обновляем все постоянные ссылки на репозитории с прежним owner.
+    cfg.siteRepo=rewriteOwner(cfg.siteRepo);
+    if(DB.chainRepo) DB.chainRepo=rewriteOwner(DB.chainRepo);
+    for(const r of DB.repos||[]) r.repo=rewriteOwner(r.repo);
+    for(const t of Object.values(DB.tests||{})) if(t?.repo) t.repo=rewriteOwner(t.repo);
+
+    if(MANIFEST){
+      for(const r of MANIFEST.dataRepos||[]) r.repo=rewriteOwner(r.repo);
+      for(const key of ['groups','activeGroup']){
+        if(!MANIFEST[key] || typeof MANIFEST[key]!=='object') continue;
+        const next={};
+        for(const [repo,value] of Object.entries(MANIFEST[key])){
+          const renamed=rewriteOwner(repo);
+          if(Object.prototype.hasOwnProperty.call(next,renamed)){
+            const prior=next[renamed];
+            next[renamed]=Array.isArray(prior)&&Array.isArray(value)?Array.from(new Set(prior.concat(value))):(value||prior);
+          }else next[renamed]=value;
+        }
+        MANIFEST[key]=next;
+      }
+      if(MANIFEST.activeDataRepo) MANIFEST.activeDataRepo=rewriteOwner(MANIFEST.activeDataRepo);
+    }
+    for(const c of CHAIN||[]){
+      c.repo=rewriteOwner(c.repo);
+      if(c.data?.next?.repo) c.data.next.repo=rewriteOwner(c.data.next.repo);
+    }
+
+    persistCfg();
+    if($('repoInput')) $('repoInput').value=cfg.siteRepo;
+    await saveManifest();
+    await queueSaveChain();
+    testCache.clear();
+    setConnStatus('online','Подключено');
+    await uiAlert('Готово',`Owner обновлён: ${oldOwner} → ${newOwner}.\n\nПроверено репозиториев: ${repos.length}.\nСсылки в базе, шардах, тестах и MANIFEST обновлены. Сами репозитории и файлы не копировались и не удалялись.`);
+    showStorageModal();
+  }catch(e){
+    // Не откатываем адреса в памяти: переименование на GitHub уже могло состояться.
+    // Повторное подключение/сохранение позволит завершить синхронизацию после исправления доступа.
+    persistCfg();
+    if($('repoInput')) $('repoInput').value=cfg.siteRepo;
+    await uiAlert('Не удалось завершить смену owner',e.message+'\n\nФайлы не удалялись. Проверьте доступ к репозиториям и повторите операцию.');
+  }finally{hideLoading();}
 }
 
 async function refreshRepoSizes() {
@@ -2185,7 +2046,7 @@ async function checkIntegrity() {
   }
   let msg = '';
   if (errors.length) { msg += `Структурных проблем: ${errors.length}\n` + errors.slice(0, 10).join('\n'); if (errors.length > 10) msg += `\n... и ещё ${errors.length - 10}`; msg += '\n\n'; }
-  if (rawErrors.length) { msg += `RAW-проблем (404): ${rawErrors.length}\n` + rawErrors.slice(0, 10).join('\n'); if (rawErrors.length > 10) msg += `\n... и ещё ${rawErrors.length - 10}`; msg += '\n\nРекомендуется нажать «Починить пути шардов» или «Сменить репозиторий».'; }
+  if (rawErrors.length) { msg += `RAW-проблем (404): ${rawErrors.length}\n` + rawErrors.slice(0, 10).join('\n'); if (rawErrors.length > 10) msg += `\n... и ещё ${rawErrors.length - 10}`; msg += '\n\nПроверьте адреса файлов через файловый проводник.'; }
   await uiAlert('Найдены ошибки', msg);
 }
 
