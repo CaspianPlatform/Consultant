@@ -48,7 +48,7 @@
   ],
   "repos": [
     {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "groups": [
         "cd66746214/3fabb51eca.json"
       ]
@@ -56,7 +56,7 @@
   ],
   "tests": {
     "oaPwYk3Mb6Kca": {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/3b1cd4a3da86.json",
       "parts": null,
@@ -69,7 +69,7 @@
       "bytes": 96430
     },
     "NSjCQ5dtOt4i8": {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/3faf9bfb1cdcp1.json",
       "parts": [
@@ -88,7 +88,7 @@
       "bytes": 1203620
     },
     "uUbngDPrvg6PU": {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/f8141d4e6fc6.json",
       "parts": null,
@@ -101,7 +101,7 @@
       "bytes": 576222
     },
     "eo1fWySTRw4sw": {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/6bafa2124434.json",
       "parts": null,
@@ -114,7 +114,7 @@
       "bytes": 458904
     },
     "CjL2ESZ9aaSrj": {
-      "repo": "wwwdigital/Consultant",
+      "repo": "CaspianPlatform/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/1110521ab7d3.json",
       "parts": null,
