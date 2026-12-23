@@ -55,7 +55,7 @@
   ],
   "repos": [
     {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "groups": [
         "cd66746214/3fabb51eca.json"
       ]
@@ -63,7 +63,7 @@
   ],
   "tests": {
     "oaPwYk3Mb6Kca": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/3b1cd4a3da86.json",
       "parts": null,
@@ -76,7 +76,7 @@
       "bytes": 96430
     },
     "NSjCQ5dtOt4i8": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/3faf9bfb1cdcp1.json",
       "parts": [
@@ -95,7 +95,7 @@
       "bytes": 1203620
     },
     "uUbngDPrvg6PU": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/f8141d4e6fc6.json",
       "parts": null,
@@ -108,7 +108,7 @@
       "bytes": 576222
     },
     "eo1fWySTRw4sw": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/6bafa2124434.json",
       "parts": null,
@@ -121,7 +121,7 @@
       "bytes": 458904
     },
     "CjL2ESZ9aaSrj": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/1110521ab7d3.json",
       "parts": null,
@@ -134,7 +134,7 @@
       "bytes": 276103
     },
     "yJw1i8upaFeHl": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/bd2b98dd9358.json",
       "parts": null,
@@ -147,7 +147,7 @@
       "bytes": 544496
     },
     "hMIzGGvl6mDIc": {
-      "repo": "42Platform/Consultant",
+      "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
       "file": "cd66746214/e8fd7b2e08e2.json",
       "parts": null,
