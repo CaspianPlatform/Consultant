@@ -144,6 +144,19 @@
       "title": "Зачет: 2026",
       "questionCount": 600,
       "bytes": 544496
+    },
+    "hMIzGGvl6mDIc": {
+      "repo": "CaspianPlatform/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/e8fd7b2e08e2.json",
+      "parts": null,
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/e8fd7b2e08e2.json": 96957
+      },
+      "title": "Зачет: 2026 (без дублирующих вопросов)",
+      "questionCount": 118,
+      "bytes": 96957
     }
   },
   "rawBranch": "main",
