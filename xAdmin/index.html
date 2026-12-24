@@ -143,7 +143,6 @@
   @media(min-width:761px) and (max-width:980px){.fm-json-tools{grid-template-columns:1fr 2fr}.fm-json-result-wrap{grid-column:1/-1;justify-content:flex-start}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:760px){.fm-overlay{padding:0}.fm-window{height:100dvh;height:100svh;width:100%;border-radius:0;border:0}.fm-main{grid-template-columns:1fr}.fm-side{display:none}.fm-toolbar{padding:9px}.fm-select{min-width:100%;width:100%}.fm-toolbar .fm-search{order:2;flex-basis:100%}.fm-toolbar .fm-btn{flex:1;padding:9px 6px;font-size:11px}.fm-head{padding:12px}.fm-file{padding:12px 8px}.fm-editor{width:100%;height:100dvh;height:100svh;border-radius:0;border:0}.fm-editor-head{padding:10px 12px;min-height:56px}.fm-editor-title{font-size:12px;max-width:calc(100vw - 90px)}.fm-json-tools{display:grid;grid-template-columns:1fr;gap:11px;padding:10px}.fm-json-view-switch,.fm-json-action-group{gap:6px}.fm-json-tools .fm-btn{width:100%;min-height:42px;font-size:12px}.fm-json-tools .fm-view-primary{min-height:44px}.fm-json-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fm-json-action-grid .fm-btn{justify-content:flex-start;padding:9px 10px}.fm-json-result-wrap{justify-content:flex-start;min-height:0}.fm-json-result{margin:0;padding:7px 10px;white-space:normal}.fm-codewrap{grid-template-columns:36px minmax(0,1fr)}.fm-gutter{padding:12px 6px 12px 0;font-size:12px}.fm-highlight,.fm-codearea textarea{padding:12px;font-size:13px;line-height:1.65;tab-size:2}.fm-editor-foot{padding:9px 10px;gap:8px;align-items:stretch;flex-direction:column}.fm-editor-foot>span{font-size:10px!important;line-height:1.35}.fm-editor-foot>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}.fm-editor-foot .fm-btn{min-height:42px;font-size:13px}.fm-status{font-size:10px}}
 
-
   .main-container{max-width:980px;padding:22px 18px 36px;gap:18px}
   header{padding:13px max(16px,calc((100vw - 980px)/2));background:rgba(20,20,20,.94);backdrop-filter:blur(16px);border-bottom-color:rgba(255,255,255,.09)}
   .header-title{display:flex;align-items:center;gap:9px;font-size:17px;letter-spacing:.015em;font-weight:650;color:#f2f5f9}.brand-mark{display:block;flex:none;color:#dcecff;filter:drop-shadow(0 0 5px rgba(74,158,255,.18))}.header-title span{line-height:1}.home-hero-foot b{color:#dbeaff;font-weight:750}
@@ -1103,16 +1102,11 @@ async function transferDataRepo(newRepo){
 function stripQuestionPrefix(line) {
   let s = line.trim();
   s = s.replace(/^\uFEFF/, '');
-  s = s.replace(/^Вопрос\s*\d+\s*[:.)\-]?\s*/i, '');
-  s = s.replace(/^\d+\s*[.):\-]\s*/, '');
-  s = s.replace(/^[a-zA-Zа-яА-Я]\s*[.):\-]\s+/, '');
   return s.trim();
 }
 function stripOptionPrefix(line) {
   let s = line.trim();
   s = s.replace(/^\uFEFF/, '');
-  s = s.replace(/^\d+\s*[.):\-]\s*/, '');
-  s = s.replace(/^[a-zA-Zа-яА-Я]\s*[.):\-]\s+/, '');
   return s.trim();
 }
 function parseOptionLine(line) {
@@ -2234,6 +2228,7 @@ function fmGetFile(path){return FM.tree.find(f=>f.path===path);}
 async function fmReadFrom(repo,path){const res=await ghFetch(fmApiPath(repo,path));if(!res.ok)throw new Error(`Не удалось прочитать ${repo}/${path}: ${res.status}`);const d=await res.json();if(Array.isArray(d))throw new Error('Выберите файл, а не папку.');if(d.encoding!=='base64'||typeof d.content!=='string')throw new Error(`GitHub не вернул содержимое файла ${path} в base64 (возможно, файл слишком большой).`);const rawBase64=d.content.replace(/\s/g,'');const bin=atob(rawBase64);const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));let content=null;try{content=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch(e){}return {content,rawBase64,sha:d.sha,size:bytes.length};}
 async function fmRead(path){return fmReadFrom(FM.repo,path);}
 async function fmWrite(repo,path,content,sha,message){if(new TextEncoder().encode(content).length>LIMIT_FILE)throw new Error(`Файл превышает лимит xAdmin ${fmtBytes(LIMIT_FILE)}.`);await ghPutFile(repo,path,content,sha,message||`xAdmin: ${path}`);}
+
 async function fmWriteRaw(repo,path,base64,message){const res=await ghFetch(fmApiPath(repo,path),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message||`xAdmin: ${path}`,content:base64})});if(!res.ok){const t=await res.text();throw new Error(`Не удалось записать ${repo}/${path}: HTTP ${res.status}. ${t.slice(0,160)}`);}}
 function fmHighlight(){
   const text=fm$('fmEditorText').value;const path=FM.editor?.path||'';let html=esc(text);
@@ -2323,7 +2318,7 @@ async function fmTransfer(mode){
   if(mode==='move'&&destRepo!==FM.repo){const blocked=plan.filter(f=>protectedPaths.has(f.oldPath));if(blocked.length)return uiAlert('Файлы используются xAdmin',`Нельзя перемещать между репозиториями файлы, связанные с тестами или групповыми индексами: это потребовало бы миграции структуры базы. Используйте «Копировать в новый репозиторий» в разделе хранилища для переноса тестовой базы.\n\n${blocked.slice(0,10).map(f=>f.oldPath).join('\n')}`);}
   if(!(await uiConfirm(mode==='copy'?'Копирование':'Перемещение',`Операция: ${mode==='copy'?'копирование':'перемещение'}\nФайлов: ${plan.length}\nИсточник: ${FM.repo}\nНазначение: ${destRepo}${destBase?'/'+destBase:''}\n\nКаждая копия будет проверена. ${mode==='move'?'После проверки оригиналы будут удалены.':''}`,'Продолжить',mode==='move')))return;
   try{
-    fmSetBusy(true);let deletedFiles=0;const created=[];
+    fmSetBusy(true);let deletedFiles=0;const created=[];let done=0;
     for(const f of plan){const src=await fmReadFrom(FM.repo,f.oldPath);const existing=await ghFetch(fmApiPath(destRepo,f.newPath));if(existing.ok){const cur=await fmReadFrom(destRepo,f.newPath);if(cur.rawBase64!==src.rawBase64)throw new Error(`Конфликт: ${destRepo}/${f.newPath} уже существует и отличается. Ничего не перезаписано.`);created.push({...f,rawBase64:src.rawBase64,already:true});}else if(existing.status===404){await fmWriteRaw(destRepo,f.newPath,src.rawBase64,`xAdmin: ${mode} from ${FM.repo}/${f.oldPath}`);const verify=await fmReadFrom(destRepo,f.newPath);if(verify.rawBase64!==src.rawBase64)throw new Error(`Проверка копии не пройдена: ${destRepo}/${f.newPath}`);created.push({...f,rawBase64:src.rawBase64,already:false});}else throw new Error(`Проверка назначения ${destRepo}/${f.newPath}: HTTP ${existing.status}`);done++;fmSetStatus(`Скопировано и проверено: ${done}/${plan.length}`);}
     if(mode==='move'){
       if(destRepo===FM.repo){const mapping=new Map(created.map(f=>[f.oldPath,f.newPath]));await fmApplyMoveReferences(mapping);}
@@ -2822,9 +2817,7 @@ function setConnStatus(state, text){
   const el = $('connStatus');
   el.className = 'status ' + state;
   el.textContent = text;
-}
-
-async function connect(){
+} async function connect(){
   cfg.token = $('tokenInput').value.trim();
   cfg.siteRepo = $('repoInput').value.trim();
   if (!cfg.token || !cfg.siteRepo) { showMsg($('settingsMsg'), 'Заполните токен и репозиторий', false); return; }
