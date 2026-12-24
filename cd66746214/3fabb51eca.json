@@ -99,14 +99,14 @@
   {
     "id": "aqdkttAOQVysl",
     "title": "Зачет: без длинных ответов и ответов в скобках",
-    "file": "cd66746214/8e1366140283.json",
+    "file": "cd66746214/73e6c63c5ca1.json",
     "parts": null,
     "blobs": [],
     "fileSizes": {
-      "cd66746214/8e1366140283.json": 133032
+      "cd66746214/73e6c63c5ca1.json": 80302
     },
-    "questionCount": 202,
-    "bytes": 133032,
-    "updatedAt": 1798108685879
+    "questionCount": 124,
+    "bytes": 80302,
+    "updatedAt": 1798130860745
   }
 ]
