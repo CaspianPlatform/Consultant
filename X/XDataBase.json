@@ -163,15 +163,15 @@
     "aqdkttAOQVysl": {
       "repo": "ConsultantCloud/Consultant",
       "prefix": "cd66746214",
-      "file": "cd66746214/8e1366140283.json",
+      "file": "cd66746214/73e6c63c5ca1.json",
       "parts": null,
       "blobs": [],
       "fileSizes": {
-        "cd66746214/8e1366140283.json": 133032
+        "cd66746214/73e6c63c5ca1.json": 80302
       },
       "title": "Зачет: без длинных ответов и ответов в скобках",
-      "questionCount": 202,
-      "bytes": 133032
+      "questionCount": 124,
+      "bytes": 80302
     }
   },
   "rawBranch": "main",
