@@ -794,6 +794,7 @@ const ERRORS_KEY = 'x7f9_errors_v1';
 const PERSONAL_TESTS_KEY = 'x7f9_personal_tests_v1';
 const CACHE_PREFIX = 'x7f9_cache_';
 const IMPORT_DRAFT_KEY = 'x7f9_import_draft_v1';
+const ACTIVE_LINK_KEY = 'x7f9_active_link_v1';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
@@ -2376,6 +2377,12 @@ function renderEmptyState(){
       const id = item.dataset.cacheId;
       try {
         const data = await loadTestData(id);
+        try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e) {}
+      try { await cloudRemove(ACTIVE_LINK_KEY); } catch(e) {}
+        try { await cloudRemove(ACTIVE_LINK_KEY); } catch(e) {}
+        LINK_BASE_SETTINGS = null;
+        READ_ONLY_MODE = false;
+        SINGLE_QUESTION_MODE = false;
         CURRENT_TEST_ID = id;
         CURRENT_TEST_TITLE = data.title || id;
         applyTitles(CURRENT_TEST_TITLE);
@@ -2705,6 +2712,10 @@ selSubject.onchange = () => {
       let testData;
       try { testData = await loadTestData(tid); }
       catch(e){ await uiAlert({ title:'Ошибка', text:'Не удалось загрузить тест: '+e.message, icon:'danger' }); return; }
+      // Обычный выбор из базы завершает режим ссылки: удаляем сохранённый deep-link,
+      // чтобы он не восстановился при следующем запуске Mini App.
+      try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e) {}
+      LINK_BASE_SETTINGS = null;
       // Обычный выбор из базы не должен наследовать ограничения и флаги общей ссылки.
       READ_ONLY_MODE = false;
       SINGLE_QUESTION_MODE = false;
@@ -2915,7 +2926,27 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
    HANDLE START PARAM
    ============================================================ */
 async function handleStartParam() {
-  const startParam = tg?.initDataUnsafe?.start_param;
+  const telegramStartParam = tg?.initDataUnsafe?.start_param;
+  let startParam = telegramStartParam || null;
+
+  // Сохраняем активную ссылку одновременно локально и в Telegram CloudStorage.
+  // При повторном запуске приоритет у Telegram CloudStorage, затем используется localStorage.
+  if (telegramStartParam) {
+    try { localStorage.setItem(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {}
+    try { await cloudSet(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {
+      console.warn('Не удалось сохранить ссылку в Telegram CloudStorage:', e);
+    }
+  } else {
+    try { startParam = await cloudGet(ACTIVE_LINK_KEY); } catch(e) { startParam = null; }
+    if (!startParam) {
+      try { startParam = localStorage.getItem(ACTIVE_LINK_KEY); } catch(e) { startParam = null; }
+      if (startParam) {
+        try { await cloudSet(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+      }
+    } else {
+      try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+    }
+  }
   if (!startParam) return false;
 
   // Формат Telegram-safe: ID[_номерВопроса]_name_pass_shuffle_answers_correct
