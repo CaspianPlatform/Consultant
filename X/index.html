@@ -183,8 +183,15 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .user-id{font-size:12px; color:var(--muted);}
 .setting-group{margin-bottom:16px;}
 .setting-title{font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700; letter-spacing:.5px; margin-bottom:8px;}
-.setting-row{display:flex; align-items:center; gap:8px; margin-bottom:10px; cursor:pointer; font-size:14px; color:var(--text);}
-.setting-row input[type="checkbox"]{width:18px; height:18px; cursor:pointer; flex-shrink:0; accent-color:var(--accent);}
+.setting-row{display:flex; align-items:center; gap:11px; margin-bottom:12px; cursor:pointer; font-size:14px; color:var(--text); user-select:none; -webkit-tap-highlight-color:transparent;}
+.setting-row input[type="checkbox"]{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;}
+.share-switch{position:relative; display:inline-flex; align-items:center; flex:0 0 46px; width:46px; height:27px; padding:3px; border:1px solid var(--border); border-radius:999px; background:var(--panel2); transition:background .2s ease,border-color .2s ease;}
+.share-switch-thumb{display:grid; place-items:center; width:19px; height:19px; border-radius:50%; background:var(--muted); color:#fff; transform:translateX(0); transition:transform .2s ease,background .2s ease; box-shadow:0 1px 3px rgba(0,0,0,.22);}
+.share-switch-thumb svg{width:11px; height:11px; display:block;}
+.setting-row input[type="checkbox"]:checked + .share-switch{background:var(--accent); border-color:var(--accent);}
+.setting-row input[type="checkbox"]:checked + .share-switch .share-switch-thumb{transform:translateX(19px); background:#fff; color:var(--accent);}
+.setting-row input[type="checkbox"]:focus-visible + .share-switch{outline:2px solid var(--accent); outline-offset:3px;}
+@media (prefers-reduced-motion:reduce){.share-switch,.share-switch-thumb{transition:none;}}
 .setting-input{background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:6px; width:100%; font-size:14px; margin-bottom:8px; outline:none;}
 .setting-input:focus{border-color:var(--accent);}
 .setting-hint{font-size:11px; color:var(--muted); line-height:1.3;}
@@ -645,13 +652,15 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
       <input type="text" class="setting-input" id="shareTitleInput" maxlength="50" placeholder="Введите название">
     </div>
     <div style="margin-bottom:16px;">
-      <label class="setting-row" style="cursor:pointer;">
+      <label class="setting-row">
         <input type="checkbox" id="chkShareShowName" checked>
-        Показывать название теста
+        <span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+        <span>Показывать название теста</span>
       </label>
-      <label class="setting-row" style="cursor:pointer;">
+      <label class="setting-row">
         <input type="checkbox" id="chkShareAllowPass" checked>
-        Разрешить пройти весь тест
+        <span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+        <span>Разрешить пройти весь тест</span>
       </label>
     </div>
     <div style="margin-bottom:16px;">
@@ -1990,20 +1999,17 @@ function closeShareModal() {
   if (tg?.BackButton) tg.BackButton.hide();
 }
 function updateSharePreview() {
-  const showNameChar = document.getElementById('chkShareShowName').checked ? 'q' : 'x';
-  const allowPassChar = document.getElementById('chkShareAllowPass').checked ? '' : 'x';
-  const flags = showNameChar + allowPassChar;
-  
+  const showName = document.getElementById('chkShareShowName').checked;
+  const allowPass = document.getElementById('chkShareAllowPass').checked;
   const title = document.getElementById('shareTitleInput').value.trim() || 'Тест';
+  const nameFlag = `s${showName ? 1 : 0}`;
+  const accessFlag = `a${allowPass ? 1 : 0}`;
 
-  let startParam;
-  if (currentShareIsQuestion) {
-    // Для вопроса: q_ID_НОМЕР_ФЛАГИ. НОМЕР передаём как 1-based (с +1)
-    startParam = `q_${currentShareTestId}_${currentShareQuestionIndex + 1}_${flags}`;
-  } else {
-    startParam = `${currentShareTestId}_${flags}`;
-  }
-  const url = `https://t.me/ConsultantCloudbot/link?startapp=${startParam}`;
+  // Формат: ID:s1:a1 для теста; q:ID:НОМЕР:s1:a1 для отдельного вопроса.
+  const startParam = currentShareIsQuestion
+    ? `q:${currentShareTestId}:${currentShareQuestionIndex + 1}:${nameFlag}:${accessFlag}`
+    : `${currentShareTestId}:${nameFlag}:${accessFlag}`;
+  const url = `https://t.me/ConsultantCloudbot/link?startapp=${encodeURIComponent(startParam)}`;
   document.getElementById('sharePreviewLink').textContent = url;
   return { url, title };
 }
@@ -2852,79 +2858,61 @@ async function handleStartParam() {
   const startParam = tg?.initDataUnsafe?.start_param;
   if (!startParam) return false;
 
-  const parts = startParam.split('_');
+  const parts = startParam.split(':');
+  const isQuestion = parts[0] === 'q';
+  const testId = isQuestion ? parts[1] : parts[0];
+  const questionNumber = isQuestion ? Number(parts[2]) : null;
+  const flagParts = isQuestion ? parts.slice(3) : parts.slice(1);
+  const showName = flagParts.includes('s1');
+  const allowPass = flagParts.includes('a1');
 
-  // 1. Вопрос
-  if (parts[0] === 'q' && parts.length >= 4) {
-    const testId = parts[1];
-    const qIndex = Number(parts[2]) - 1; // Вычитаем 1, так как номер в ссылке — 1-based
-    const flags = parts[3] || '';
-    const allowPass = !flags.includes('x', 1);
+  if (!testId || (isQuestion && (!Number.isInteger(questionNumber) || questionNumber < 1))) {
+    await uiAlert({ title: 'Ошибка', text: 'Некорректная ссылка.', icon: 'danger' });
+    return false;
+  }
 
-    if (!allowPass) {
-      await uiAlert({ title: 'Запрещено', text: 'Автор запретил прохождение.', icon: 'warn' });
-      return false;
-    }
-    if (!DB) DB = await loadDatabase();
-    const meta = DB.tests?.[testId];
-    if (!meta) { await uiAlert({ title: 'Ошибка', text: 'Тест не найден.', icon: 'danger' }); return false; }
+  if (!DB) DB = await loadDatabase();
+  const meta = DB.tests?.[testId];
+  if (!meta) {
+    await uiAlert({ title: 'Ошибка', text: 'Тест не найден в базе.', icon: 'danger' });
+    return false;
+  }
 
-    const testData = await loadTestData(testId);
-    CURRENT_TEST_ID = testId;
-    CURRENT_TEST_TITLE = meta.title || 'Тест';
-    applyTitles(CURRENT_TEST_TITLE);
-    QUESTIONS = parse(testData.questions || testData.raw || []);
-    TOTAL = QUESTIONS.length;
-    state = { favorites: {}, settings: state.settings, session: null };
+  const displayTitle = showName ? (meta.title || 'Тест') : ((DB && DB.siteTitle) ? DB.siteTitle : 'Consultant');
+  CURRENT_TEST_ID = testId;
+  CURRENT_TEST_TITLE = displayTitle;
+  applyTitles(displayTitle);
 
-    await startSession();
+  if (!allowPass) {
+    document.getElementById('quizArea').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-illustration" style="color:var(--bad); background:rgba(231,76,60,.1); border-color:rgba(231,76,60,.3);">${ICON.lock}</div>
+        <div class="empty-title">Автор запретил прохождение</div>
+        <div class="empty-subtitle">Вы можете только посмотреть ${isQuestion ? 'вопрос' : 'название теста'}.</div>
+        <button class="btn btn-accent" onclick="location.reload()" style="margin-top:20px; max-width:300px;">Вернуться на главную</button>
+      </div>`;
+    return true;
+  }
+
+  const testData = await loadTestData(testId);
+  QUESTIONS = parse(testData.questions || testData.raw || []);
+  TOTAL = QUESTIONS.length;
+  state = { favorites: {}, settings: state.settings, session: null };
+  updateStats();
+  document.getElementById('sideMaxQ').textContent = TOTAL;
+  await startSession();
+
+  if (isQuestion) {
+    const qIndex = questionNumber - 1;
     if (qIndex >= 0 && qIndex < TOTAL) {
       state.session.pos = qIndex;
       renderAllQuestions();
       scrollToCard(qIndex);
+    } else {
+      await uiAlert({ title: 'Ошибка', text: 'Вопрос по этой ссылке не найден.', icon: 'danger' });
     }
-    return true;
   }
-
-  // 2. Тест
-  if (parts.length >= 2) {
-    const testId = parts[0];
-    const flags = parts[1] || '';
-    const showName = flags[0] === 'q';
-    const allowPass = !flags.includes('x', 1);
-
-    if (!DB) DB = await loadDatabase();
-    const meta = DB.tests?.[testId];
-    if (!meta) { await uiAlert({ title: 'Ошибка', text: 'Тест не найден в базе.', icon: 'danger' }); return false; }
-
-    if (!allowPass) {
-      CURRENT_TEST_ID = testId;
-      CURRENT_TEST_TITLE = showName ? (meta.title || 'Тест') : 'Тест от друга';
-      applyTitles(CURRENT_TEST_TITLE);
-      document.getElementById('quizArea').innerHTML = `
-        <div class="empty-state">
-          <div class="empty-illustration" style="color:var(--bad); background:rgba(231,76,60,.1); border-color:rgba(231,76,60,.3);">${ICON.lock}</div>
-          <div class="empty-title">Автор запретил прохождение</div>
-          <div class="empty-subtitle">Вы можете только посмотреть название теста.</div>
-          <button class="btn btn-accent" onclick="location.reload()" style="margin-top:20px; max-width:300px;">Вернуться на главную</button>
-        </div>`;
-      return true;
-    }
-
-    const testData = await loadTestData(testId);
-    CURRENT_TEST_ID = testId;
-    CURRENT_TEST_TITLE = showName ? (meta.title || 'Тест') : 'Тест от друга';
-    applyTitles(CURRENT_TEST_TITLE);
-    QUESTIONS = parse(testData.questions || testData.raw || []);
-    TOTAL = QUESTIONS.length;
-    state = { favorites: {}, settings: state.settings, session: null };
-    updateStats();
-    document.getElementById('sideMaxQ').textContent = TOTAL;
-    await startSession();
-    return true;
-  }
-
-  return false;
+  return true;
 }
 
 /* ============================================================
