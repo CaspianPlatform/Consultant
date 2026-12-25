@@ -2174,8 +2174,8 @@ async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedM
   }
 }
 function drawResultBackground(ctx, W, H){
-  // Фон совпадает с тёмно-серой подложкой блока профиля (user-block).
-  const siteBackground = getComputedStyle(document.documentElement).getPropertyValue('--panel2').trim() || '#1f1f1f';
+  // Фон изображения совпадает с фоном модального окна (.modal: --panel).
+  const siteBackground = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#141414';
   ctx.fillStyle = siteBackground;
   ctx.fillRect(0, 0, W, H);
 }
