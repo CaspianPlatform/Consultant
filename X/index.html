@@ -246,7 +246,7 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .modal-text{font-size:14px; color:var(--muted); text-align:center; line-height:1.45; margin-bottom:20px; overflow-wrap:anywhere;}
 .modal-actions{display:flex; gap:8px;}
 .modal-actions .btn{flex:1; padding:11px 14px; font-size:14px;}
-.modal-image{width:100%; border-radius:8px; margin:8px 0; display:block;}
+.modal-image{width:100%; border:1px solid var(--border); border-radius:8px; margin:8px 0; display:block;}
 
 .stats-view{padding:0; display:flex; flex-direction:column; gap:14px; width:100%;}
 .stat-card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px;}
@@ -857,7 +857,7 @@ function getTestAcademicInfo(testId){
       for (const course of faculty.courses || []){
         for (const subject of course.subjects || []){
           if ((subject.testIds || []).some(id => String(id) === String(testId))){
-            return { university: university.name || '', faculty: faculty.name || '', course: course.name || '' };
+            return { university: university.name || '', faculty: faculty.name || '', subject: subject.name || '', course: course.name || '' };
           }
         }
       }
@@ -1746,6 +1746,7 @@ function autoFailQuestion(qi){
    ============================================================ */
 function renderResult(){
   stopTimer(); stopQuestionTimer();
+  const finishedAtMs = Date.now();
   const stats = getStats();
   const total = stats.total;
   const pct = total ? Math.round(stats.good/total*100) : 0;
@@ -1829,7 +1830,7 @@ function renderResult(){
       startSession(sk);
     }
   };
-  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle, finishedTestId, elapsedMs);
+  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle, finishedTestId, finishedAtMs);
   updateStats();
   setTimeout(renderEmptyState, 100);
 }
@@ -2149,7 +2150,7 @@ function shareQuestion(qIndex) {
 /* ============================================================
    SHARE RESULT
    ============================================================ */
-async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedMs = 0){
+async function shareResult(pct, grade, stats, total, testTitle, testId, finishedAtMs = Date.now()){
   const canvas = document.getElementById('shareCanvas');
   const academic = getTestAcademicInfo(testId);
   const W = 600, H = 760;
@@ -2159,12 +2160,12 @@ async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedM
   // Canvas-результат строится отдельно от интерфейса и не добавляет видимых элементов на страницу.
   canvas.width = W;
   canvas.height = H;
-  window.__resultElapsedMs = elapsedMs;
+  window.__resultFinishedAtMs = finishedAtMs;
   drawResultBackground(ctx, W, H);
   drawResultHeading(ctx, W, testTitle, academic);
   drawResultScore(ctx, W, pct, grade);
-  drawResultStats(ctx, W, stats, total, elapsedMs);
-  await drawResultUser(ctx, H);
+  drawResultStats(ctx, W, stats, total);
+  await drawResultUser(ctx, H, finishedAtMs);
 
   try {
     showShareModal(canvas.toDataURL('image/png'));
@@ -2211,17 +2212,18 @@ function drawResultHeading(ctx, W, testTitle, academic){
   const academicItems = academic ? [
     academic.university && 'ВУЗ: ' + academic.university,
     academic.faculty && 'Факультет: ' + academic.faculty,
+    academic.subject && 'Предмет: ' + academic.subject,
     academic.course && 'Курс: ' + academic.course
   ].filter(Boolean) : [];
   if (academicItems.length){
     const font = '12px system-ui, -apple-system, sans-serif';
     const lines = [];
     academicItems.forEach(item => lines.push(...wrapCanvasText(ctx, item, W - 112, 2, font)));
-    const visible = lines.slice(0, 4);
-    if (lines.length > 4){
-      let last = visible[3];
+    const visible = lines.slice(0, 7);
+    if (lines.length > 7){
+      let last = visible[6];
       while (last && ctx.measureText(last + '…').width > W - 112) last = last.slice(0, -1);
-      visible[3] = last.trimEnd() + '…';
+      visible[6] = last.trimEnd() + '…';
     }
     ctx.font = font; ctx.fillStyle = '#9aa6b7';
     visible.forEach((line, i) => ctx.fillText(line, W / 2, 230 + i * 19));
@@ -2246,7 +2248,7 @@ function formatDurationHMSms(totalMilliseconds){
   const millis = ms % 1000;
   return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':') + ':' + String(millis).padStart(3, '0');
 }
-function drawResultStats(ctx, W, stats, total, elapsedMs){
+function drawResultStats(ctx, W, stats, total){
   const columns = [
     { label: 'Верно', value: stats.good, color: '#35c98a' },
     { label: 'Неверно', value: stats.bad, color: '#f07171' },
@@ -2264,10 +2266,15 @@ function drawResultStats(ctx, W, stats, total, elapsedMs){
     ctx.fillText(item.label, x + cardW / 2, y + 49);
   });
 }
-async function drawResultUser(ctx, H){
+function formatCompletionDateTime(timestamp){
+  const date = new Date(Number(timestamp) || Date.now());
+  const pad = value => String(value).padStart(2, '0');
+  const millis = String(date.getMilliseconds()).padStart(3, '0');
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${String(date.getFullYear()).slice(-2)} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}:${millis}`;
+}
+async function drawResultUser(ctx, H, finishedAtMs){
   const name = getUserDisplayName();
-  const date = getCurrentDateStr();
-  const duration = formatDurationHMSms(window.__resultElapsedMs || 0);
+  const completionDateTime = formatCompletionDateTime(finishedAtMs);
   const x = 48, y = H - 126, width = 504, height = 76, size = 48;
   ctx.fillStyle = '#1f1f1f'; ctx.strokeStyle = '#333333'; ctx.lineWidth = 1;
   roundRect(ctx, x, y, width, height, 14); ctx.fill(); ctx.stroke();
@@ -2284,7 +2291,7 @@ async function drawResultUser(ctx, H){
   const nameLines = wrapCanvasText(ctx, name, maxWidth, 1, nameFont);
   ctx.font = nameFont; ctx.fillText(nameLines[0] || 'Пользователь', textX, y + 32);
   ctx.fillStyle = '#9aa6b7'; ctx.font = '12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Прохождение: ' + date + ' ' + duration, textX, y + 53);
+  ctx.fillText('Завершено: ' + completionDateTime, textX, y + 53);
 }
 function drawCircularImage(ctx, image, x, y, size){
   ctx.save();
