@@ -1684,6 +1684,8 @@ function renderResult(){
   const pct = total ? Math.round(stats.good/total*100) : 0;
   const grade = pct>=90?'5':pct>=75?'4':pct>=60?'3':'2';
   const finishedSession = state.session;
+  // Сохраняем ID до очистки глобального состояния: он нужен для повторных сессий.
+  const finishedTestId = CURRENT_TEST_ID;
   const finishedTitle = CURRENT_TEST_TITLE || 'Тест';
   const skipped = total - stats.answered;
   appendHistory({
@@ -1722,14 +1724,25 @@ function renderResult(){
         <button class="btn btn-dark" id="resShare">${ICON.share} Поделиться</button>
       </div>
     </div>`;
-  document.getElementById('resRestart').onclick = () => startSession();
+  const restoreFinishedTestContext = () => {
+    CURRENT_TEST_ID = finishedTestId;
+    CURRENT_TEST_TITLE = finishedTitle;
+    applyTitles(finishedTitle);
+  };
+  document.getElementById('resRestart').onclick = () => {
+    restoreFinishedTestContext();
+    startSession();
+  };
   const errBtn = document.getElementById('resErrors');
   if (errBtn) errBtn.onclick = () => {
     const errs = finishedSession.order.filter(qi => {
       const a = normalizeSelected(finishedSession.answers[qi]), checked = finishedSession.checked?.[qi];
       return checked && a.length && !isCorrectAnswer(QUESTIONS[qi], a);
     });
-    if (errs.length) startSession(errs);
+    if (errs.length) {
+      restoreFinishedTestContext();
+      startSession(errs);
+    }
   };
   const skipBtn = document.getElementById('resSkipped');
   if (skipBtn) skipBtn.onclick = () => {
@@ -1737,7 +1750,10 @@ function renderResult(){
       const a = normalizeSelected(finishedSession.answers[qi]), checked = finishedSession.checked?.[qi];
       return !checked || !a.length;
     });
-    if (sk.length) startSession(sk);
+    if (sk.length) {
+      restoreFinishedTestContext();
+      startSession(sk);
+    }
   };
   document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle);
   updateStats();
@@ -1993,10 +2009,10 @@ function updateSharePreview() {
     document.getElementById('chkShareShowCorrect').checked ? 'correct' : 'nocorrect'
   ];
   const prefix = currentShareIsQuestion
-    ? `${currentShareTestId}:${currentShareQuestionIndex + 1}`
+    ? `${currentShareTestId}_${currentShareQuestionIndex + 1}`
     : `${currentShareTestId}`;
   // Telegram startapp допускает только A-Z, a-z, 0-9, '_' и '-'.
-  // Поэтому используем '_' как разделитель вместо запрещённого двоеточия.
+  // ID, номер вопроса и флаги разделяются символом '_'.
   const startParam = [prefix, ...flags].join('_');
   const url = `https://t.me/ConsultantCloudbot/link?startapp=${encodeURIComponent(startParam)}`;
   document.getElementById('sharePreviewLink').textContent = url;
@@ -2027,6 +2043,10 @@ document.getElementById('shareConfirmBtn').onclick = () => {
 
 function shareQuestion(qIndex) {
   if (isPersonalTest(CURRENT_TEST_ID)) return;
+  if (!CURRENT_TEST_ID || CURRENT_TEST_ID === 'null' || CURRENT_TEST_ID === 'undefined') {
+    uiAlert({ title: 'Не удалось создать ссылку', text: 'Не определён ID теста. Вернитесь к списку тестов и откройте тест заново.', icon: 'warn' });
+    return;
+  }
   const q = QUESTIONS[qIndex];
   if (!q) return;
   openShareSettingsModal(CURRENT_TEST_ID, CURRENT_TEST_TITLE, true, qIndex);
