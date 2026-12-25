@@ -556,9 +556,7 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 
   <div class="setting-group">
     <div class="setting-title">Параметры</div>
-    <label class="setting-row"><input type="checkbox" id="chkAnswerNow" checked> ответ сразу</label>
-    <label class="setting-row"><input type="checkbox" id="chkShuffleQ"> перемешивать вопросы</label>
-    <label class="setting-row"><input type="checkbox" id="chkShuffleA"> перемешивать варианты</label>
+    <label class="setting-row"><input type="checkbox" id="chkAnswerNow" checked><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Ответ сразу</span></label>
   </div>
 
   <div class="setting-group">
@@ -852,6 +850,21 @@ function getUserDisplayName(){
   return n.trim() || u.username || 'Пользователь';
 }
 function getUserAvatarUrl(){ return tg?.initDataUnsafe?.user?.photo_url || null; }
+function getTestAcademicInfo(testId){
+  if (!DB || !Array.isArray(DB.universities) || !testId) return null;
+  for (const university of DB.universities){
+    for (const faculty of university.faculties || []){
+      for (const course of faculty.courses || []){
+        for (const subject of course.subjects || []){
+          if ((subject.testIds || []).some(id => String(id) === String(testId))){
+            return { university: university.name || '', faculty: faculty.name || '', course: course.name || '' };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
 function getCurrentDateStr(){
   const d = new Date();
   const dd = String(d.getDate()).padStart(2,'0');
@@ -1812,7 +1825,7 @@ function renderResult(){
       startSession(sk);
     }
   };
-  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle);
+  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle, finishedTestId);
   updateStats();
   setTimeout(renderEmptyState, 100);
 }
@@ -2131,99 +2144,113 @@ function shareQuestion(qIndex) {
 /* ============================================================
    SHARE RESULT
    ============================================================ */
-async function shareResult(pct, grade, stats, total, testTitle){
+async function shareResult(pct, grade, stats, total, testTitle, testId){
   const canvas = document.getElementById('shareCanvas');
-  const W = 600, H = 560;
-  const drawAll = async (withAvatar) => {
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0,0,W,H);
-    ctx.fillStyle = '#141414'; ctx.fillRect(24,24,W-48,H-48);
-    ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24,24,W-48,H-48);
-    ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W/2, 70);
-    ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText((testTitle || 'Тест').slice(0, 34), W/2, 105);
-    ctx.fillStyle = '#4a9eff'; ctx.fillRect(W/2 - 30, 122, 60, 3);
-    const gradeColor = pct>=75?'#2ecc71':pct>=50?'#f1c40f':'#e74c3c';
-    ctx.fillStyle = gradeColor; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
-    ctx.fillText(grade, W/2, 250);
-    ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-    ctx.fillText(pct + '% правильных', W/2, 295);
-    const barW = 360, barX = (W-barW)/2, barY = 320, barH = 6;
-    ctx.fillStyle = '#333'; ctx.fillRect(barX, barY, barW, barH);
-    ctx.fillStyle = gradeColor; ctx.fillRect(barX, barY, barW * (pct/100), barH);
-    ctx.fillStyle = '#888';
-    const statsY = 365;
-    const colW = W / 4;
-    const cols = [
-      { label: 'Верно', val: stats.good, color: '#2ecc71' },
-      { label: 'Неверно', val: stats.bad, color: '#e74c3c' },
-      { label: 'Всего', val: total, color: '#e8e8e8' },
-      { label: 'Время', val: fmtTime(timeRemaining), color: '#e8e8e8' },
-    ];
-    cols.forEach((c, i) => {
-      const x = colW * i + colW/2;
-      ctx.fillStyle = c.color;
-      ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-      ctx.fillText(String(c.val), x, statsY);
-      ctx.fillStyle = '#888';
-      ctx.font = '11px system-ui, -apple-system, sans-serif';
-      ctx.fillText(c.label, x, statsY + 18);
-    });
-    const userName = getUserDisplayName();
-    const dateStr = getCurrentDateStr();
-    const blockX = 48, blockY = H - 130, blockW = W - 96, blockH = 76;
-    ctx.fillStyle = '#1f1f1f';
-    ctx.strokeStyle = '#333';
-    ctx.lineWidth = 1;
-    roundRect(ctx, blockX, blockY, blockW, blockH, 12);
-    ctx.fill();
-    ctx.stroke();
-    const avSize = 48;
-    const avX = blockX + 16, avY = blockY + (blockH - avSize)/2;
-    const initial = (userName || 'П')[0].toUpperCase();
-    let avatarDrawn = false;
-    if (withAvatar) {
-      try {
-        const img = await loadImage(getUserAvatarUrl());
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(avX + avSize/2, avY + avSize/2, avSize/2, 0, Math.PI*2);
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(img, avX, avY, avSize, avSize);
-        ctx.restore();
-        avatarDrawn = true;
-      } catch(e){}
-    }
-    if (!avatarDrawn) {
-      drawInitialAvatar(ctx, avX, avY, avSize, initial);
-    }
-    ctx.fillStyle = '#e8e8e8';
-    ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(userName, avX + avSize + 14, blockY + 32);
-    ctx.fillStyle = '#888';
-    ctx.font = '13px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Дата: ' + dateStr, avX + avSize + 14, blockY + 52);
-    return ctx;
-  };
-  let dataUrl = null;
+  const academic = getTestAcademicInfo(testId);
+  const W = 600, H = 620;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // Canvas-результат строится отдельно от интерфейса и не добавляет видимых элементов на страницу.
+  canvas.width = W;
+  canvas.height = H;
+  drawResultBackground(ctx, W, H);
+  drawResultHeading(ctx, W, testTitle, academic);
+  drawResultScore(ctx, W, pct, grade);
+  drawResultStats(ctx, W, stats, total);
+  await drawResultUser(ctx, H);
+
   try {
-    await drawAll(true);
-    dataUrl = canvas.toDataURL('image/png');
-  } catch(e){
-    console.warn('Canvas tainted, redrawing without avatar:', e);
-    try {
-      await drawAll(false);
-      dataUrl = canvas.toDataURL('image/png');
-    } catch(e2){
-      console.error('Canvas still failing:', e2);
-      return;
+    showShareModal(canvas.toDataURL('image/png'));
+  } catch (error) {
+    console.error('Не удалось экспортировать карточку результата:', error);
+    await uiAlert({ title: 'Не удалось создать изображение', text: 'Попробуйте ещё раз. Если ошибка повторится, проверьте доступность аватара Telegram.', icon: 'warn' });
+  }
+}
+function drawResultBackground(ctx, W, H){
+  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#141414'; ctx.fillRect(24, 24, W - 48, H - 48);
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24, 24, W - 48, H - 48);
+}
+function drawResultHeading(ctx, W, testTitle, academic){
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+  ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W / 2, 70);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText(String(testTitle || 'Тест').slice(0, 38), W / 2, 105);
+  if (academic){
+    const line = [academic.university, academic.faculty, academic.course].filter(Boolean).join(' · ');
+    if (line){
+      ctx.fillStyle = '#9a9a9a'; ctx.font = '12px system-ui, -apple-system, sans-serif';
+      ctx.fillText(line.length > 78 ? line.slice(0, 75) + '…' : line, W / 2, 137);
     }
   }
-  showShareModal(dataUrl);
+}
+function drawResultScore(ctx, W, pct, grade){
+  const color = pct >= 75 ? '#2ecc71' : pct >= 50 ? '#f1c40f' : '#e74c3c';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = color; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
+  ctx.fillText(String(grade), W / 2, 270);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(pct + '% правильных', W / 2, 312);
+  const barW = 360, barX = (W - barW) / 2;
+  ctx.fillStyle = '#333'; ctx.fillRect(barX, 337, barW, 6);
+  ctx.fillStyle = color; ctx.fillRect(barX, 337, barW * (pct / 100), 6);
+}
+function drawResultStats(ctx, W, stats, total){
+  const columns = [
+    { label: 'Верно', value: stats.good, color: '#2ecc71' },
+    { label: 'Неверно', value: stats.bad, color: '#e74c3c' },
+    { label: 'Всего', value: total, color: '#e8e8e8' },
+    { label: 'Время', value: fmtTime(timeRemaining), color: '#e8e8e8' }
+  ];
+  columns.forEach((item, index) => {
+    const x = (W / 4) * index + W / 8;
+    ctx.textAlign = 'center'; ctx.fillStyle = item.color;
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(item.value), x, 390);
+    ctx.fillStyle = '#888'; ctx.font = '11px system-ui, -apple-system, sans-serif';
+    ctx.fillText(item.label, x, 408);
+  });
+}
+async function drawResultUser(ctx, H){
+  const name = getUserDisplayName();
+  const date = getCurrentDateStr();
+  const x = 48, y = H - 130, width = 504, height = 76, size = 48;
+  ctx.fillStyle = '#1f1f1f'; ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+  roundRect(ctx, x, y, width, height, 12); ctx.fill(); ctx.stroke();
+
+  const avatarX = x + 16, avatarY = y + (height - size) / 2;
+  let avatar = null;
+  try { avatar = await loadCanvasSafeImage(getUserAvatarUrl()); } catch (error) {
+    // Если Telegram не отдаёт CORS-доступ к фото, используем инициалы, не загрязняя Canvas.
+  }
+  if (avatar) drawCircularImage(ctx, avatar, avatarX, avatarY, size);
+  else drawInitialAvatar(ctx, avatarX, avatarY, size, (name || 'П')[0].toUpperCase());
+
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e8e8e8';
+  ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+  ctx.fillText(name, avatarX + size + 14, y + 32);
+  ctx.fillStyle = '#888'; ctx.font = '13px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Дата: ' + date, avatarX + size + 14, y + 52);
+}
+function drawCircularImage(ctx, image, x, y, size){
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
+  ctx.drawImage(image, x, y, size, size);
+  ctx.restore();
+}
+function loadCanvasSafeImage(url){
+  if (!url) return Promise.reject(new Error('Аватар Telegram недоступен'));
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    // Важно: CORS задаётся до src. Не делаем повторную загрузку без CORS,
+    // иначе Canvas станет tainted и PNG нельзя будет экспортировать.
+    image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Не удалось загрузить аватар с CORS'));
+    image.src = url;
+  });
 }
 function roundRect(ctx, x, y, w, h, r){
   ctx.beginPath();
@@ -2249,21 +2276,6 @@ function drawInitialAvatar(ctx, x, y, size, initial){
   ctx.fillText(initial, x + size/2, y + size/2 + 1);
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
-}
-function loadImage(url){
-  if (!url) return Promise.reject(new Error('no url'));
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      const img2 = new Image();
-      img2.onload = () => resolve(img2);
-      img2.onerror = reject;
-      img2.src = url;
-    };
-    img.crossOrigin = 'anonymous';
-    img.src = url;
-  });
 }
 function showShareModal(dataUrl){
   const ov = document.getElementById('uiModal');
@@ -2873,14 +2885,12 @@ statsOverlay.onclick = closeStats;
 /* ============================================================
    SETTINGS UI
    ============================================================ */
-const chkAnswerNow = document.getElementById('chkAnswerNow'), chkShuffleQ = document.getElementById('chkShuffleQ'), chkShuffleA = document.getElementById('chkShuffleA');
+const chkAnswerNow = document.getElementById('chkAnswerNow');
 const testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput');
 const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
 const rangeFromInput = document.getElementById('rangeFromInput'), rangeToInput = document.getElementById('rangeToInput');
 function updateSidebarUI(){
   chkAnswerNow.checked = state.settings.answerNow;
-  chkShuffleQ.checked = state.settings.shuffleQ;
-  chkShuffleA.checked = state.settings.shuffleA;
   testTimerInput.value = state.settings.testTimerMinutes;
   questionTimerInput.value = state.settings.questionTimerSec;
   sideQCount.value = (state.settings.questionLimit===TOTAL || TOTAL===0) ? '' : state.settings.questionLimit;
@@ -2902,8 +2912,6 @@ function updateSidebarUI(){
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
 }
 chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
-chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
-chkShuffleA.onchange = e => { state.settings.shuffleA = e.target.checked; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
 testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); flushSaveNow(); };
 questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); flushSaveNow(); };
 sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
