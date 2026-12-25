@@ -203,13 +203,17 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .nav-select:disabled{opacity:.5; cursor:not-allowed;}
 /* Breadcrumb hierarchy picker */
 .nav-select{display:none!important;}
-.nav-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 0 12px;padding:8px 9px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;}
-.nav-crumb{border:0;background:transparent;color:var(--muted);font:600 11px/1.35 system-ui;cursor:pointer;padding:3px 1px;max-width:100%;overflow-wrap:anywhere;}
+.nav-crumbs{display:flex;align-items:center;flex-wrap:nowrap;gap:7px;margin:0 0 12px;padding:8px 9px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.nav-crumb{flex:0 0 auto;white-space:nowrap;border:0;background:transparent;color:var(--muted);font:600 11px/1.35 system-ui;cursor:pointer;padding:3px 1px;max-width:220px;overflow:hidden;text-overflow:ellipsis;}
 .nav-crumb.current{color:var(--text);}
 .nav-crumb:disabled{cursor:default;opacity:1;}
 .nav-crumb-sep{color:var(--muted);font-size:11px;}
 .nav-step-title{font-size:14px;font-weight:650;color:var(--text);margin:0 0 8px;}
 .nav-step-hint{font-size:11px;color:var(--muted);margin:-3px 0 9px;}
+.nav-search{display:block;width:100%;box-sizing:border-box;margin:0 0 9px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);color:var(--text);font:13px system-ui;outline:none;}
+.nav-search:focus{border-color:var(--accent);}
+.nav-search-count{font-size:11px;color:var(--muted);margin:-3px 0 8px;}
+.nav-no-results{display:none;padding:12px 8px;text-align:center;color:var(--muted);font-size:12px;}
 .nav-choice-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
 .nav-choice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:11px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);font:500 13px/1.35 system-ui;cursor:pointer;}
 .nav-choice:active{border-color:var(--accent);}
@@ -2815,7 +2819,7 @@ function renderNavPicker(){
     if(i) html+='<span class="nav-crumb-sep">›</span>';
     const name=selected[i];
     if(name){
-      html+=`<button type="button" class="nav-crumb ${i===navCurrentStep?'current':''}" data-nav-level="${i}" ${i===navCurrentStep?'disabled':''}>${escapeHtml(name)}</button>`;
+      html+=`<button type="button" class="nav-crumb ${i===navCurrentStep?'current':''}" data-nav-level="${i}" ${i===navCurrentStep?'disabled':''} title="${escapeHtml(name)}">${escapeHtml(name)}</button>`;
     } else {
       html+=`<button type="button" class="nav-crumb" data-nav-level="${i}" disabled>${level.label}</button>`;
     }
@@ -2826,14 +2830,32 @@ function renderNavPicker(){
   } else {
     const level=navLevels[navCurrentStep];
     const items=level.getItems();
-    html+=`<div class="nav-step-title">${level.placeholder}</div><div class="nav-step-hint">Шаг ${navCurrentStep+1} из 4</div><div class="nav-choice-list">`;
+    html+=`<div class="nav-step-title">${level.placeholder}</div><div class="nav-step-hint">Шаг ${navCurrentStep+1} из 4 · ${items.length} ${navCurrentStep===0?'вариантов':'вариантов'}</div>`;
+    html+='<input class="nav-search" id="navSearchInput" type="search" autocomplete="off" placeholder="Поиск…" aria-label="Поиск по списку">';
+    html+=`<div class="nav-search-count" id="navSearchCount">Показано: ${items.length} из ${items.length}</div><div class="nav-choice-list" id="navChoiceList">`;
     if(items.length){
-      items.forEach((item,i)=>{html+=`<button type="button" class="nav-choice" data-nav-choice="${i}"><span>${escapeHtml(item.name||'Без названия')}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>`;});
+      items.forEach((item,i)=>{html+=`<button type="button" class="nav-choice" data-nav-choice="${i}" data-search-text="${escapeHtml(item.name||'Без названия').toLocaleLowerCase()}"><span>${escapeHtml(item.name||'Без названия')}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>`;});
     } else html+='<div class="nav-empty">Нет доступных вариантов.</div>';
-    html+='</div>';
+    html+='</div><div class="nav-no-results" id="navNoResults">Ничего не найдено.</div>';
     if(navCurrentStep>0) html+='<button type="button" class="nav-back" id="navBackBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Назад</button>';
   }
   navPicker.innerHTML=html;
+  const crumbs=navPicker.querySelector('.nav-crumbs');
+  const currentCrumb=navPicker.querySelector('.nav-crumb.current');
+  if(crumbs && currentCrumb) currentCrumb.scrollIntoView({block:'nearest',inline:'end',behavior:'smooth'});
+  const searchInput=navPicker.querySelector('#navSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input',()=>{
+      const query=searchInput.value.trim().toLocaleLowerCase();
+      const choices=[...navPicker.querySelectorAll('.nav-choice[data-search-text]')];
+      let visible=0;
+      choices.forEach(choice=>{const show=choice.dataset.searchText.includes(query);choice.style.display=show?'flex':'none';if(show)visible++;});
+      const count=navPicker.querySelector('#navSearchCount');
+      if(count) count.textContent=`Показано: ${visible} из ${choices.length}`;
+      const empty=navPicker.querySelector('#navNoResults');
+      if(empty) empty.style.display=choices.length && !visible?'block':'none';
+    });
+  }
   navPicker.querySelectorAll('[data-nav-level]').forEach(btn=>btn.addEventListener('click',()=>{
     const target=Number(btn.dataset.navLevel); if(!selected[target]) return;
     for(let i=target+1;i<4;i++){navLevels[i].select.value=''; resetSelect(navLevels[i].select,navLevels[i].label);}
@@ -2859,7 +2881,7 @@ selSubject.onchange = () => {
   if (!tIds.length){ testListContainer.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:13px;padding:10px;">В этом предмете пока нет тестов</div>`; return; }
   const details = document.createElement('details');
   details.className='test-dropdown'; details.open = true;
-  details.innerHTML = `<summary>Выберите тест (${tIds.length})</summary><div class="test-list" id="innerTestList"></div>`;
+  details.innerHTML = `<summary>Выберите тест (${tIds.length})</summary><div style="padding:9px 10px 0;"><input class="nav-search" id="testSearchInput" type="search" autocomplete="off" placeholder="Поиск теста…" aria-label="Поиск теста"><div class="nav-search-count" id="testSearchCount">Показано: ${tIds.length} из ${tIds.length}</div></div><div class="test-list" id="innerTestList"></div><div class="nav-no-results" id="testNoResults">Тесты не найдены.</div>`;
   const list = details.querySelector('#innerTestList');
   tIds.forEach(tid => {
     const meta = (DB.tests && DB.tests[tid]) || {};
@@ -2867,6 +2889,7 @@ selSubject.onchange = () => {
     const qCount = meta.questionCount || 0;
     const row = document.createElement('div');
     row.className='test-item-row';
+    row.dataset.searchText=String(title).toLocaleLowerCase();
     row.innerHTML = `
       <div style="overflow:hidden;padding-right:4px;flex:1;">
         <div class="title">${escapeHtml(title)}</div>
@@ -2929,6 +2952,14 @@ selSubject.onchange = () => {
     list.appendChild(row);
   });
   testListContainer.appendChild(details);
+  const testSearchInput=details.querySelector('#testSearchInput');
+  testSearchInput.addEventListener('input',()=>{
+    const query=testSearchInput.value.trim().toLocaleLowerCase();
+    const rows=[...list.querySelectorAll('.test-item-row')]; let visible=0;
+    rows.forEach(row=>{const show=row.dataset.searchText.includes(query);row.style.display=show?'flex':'none';if(show)visible++;});
+    details.querySelector('#testSearchCount').textContent=`Показано: ${visible} из ${rows.length}`;
+    details.querySelector('#testNoResults').style.display=rows.length && !visible?'block':'none';
+  });
 };
 async function loadAndRenderHierarchy(){
   navLoading.style.display='flex'; navError.style.display='none'; navRetryBtn.style.display='none'; navSelectors.style.display='none'; navEmpty.style.display='none';
