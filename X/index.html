@@ -803,6 +803,7 @@ const CLOUD_CONCURRENCY = 5;
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 let READ_ONLY_MODE = false;
 let SINGLE_QUESTION_MODE = false;
+let LINK_BASE_SETTINGS = null;
 let importEditId = null;
 let importFocusIndex = null;
 let importSearchQuery = '';
@@ -2704,18 +2705,26 @@ selSubject.onchange = () => {
       let testData;
       try { testData = await loadTestData(tid); }
       catch(e){ await uiAlert({ title:'Ошибка', text:'Не удалось загрузить тест: '+e.message, icon:'danger' }); return; }
+      // Обычный выбор из базы не должен наследовать ограничения и флаги общей ссылки.
+      READ_ONLY_MODE = false;
+      SINGLE_QUESTION_MODE = false;
+      const baseSettings = LINK_BASE_SETTINGS || state.settings;
+      const restoredSettings = {
+        ...baseSettings,
+        frozenOrder: null,
+        questionLimit: 0,
+        rangeFrom: 1,
+        rangeTo: 0
+      };
+      LINK_BASE_SETTINGS = null;
+
       CURRENT_TEST_ID = tid; CURRENT_TEST_TITLE = title;
       applyTitles(CURRENT_TEST_TITLE);
       QUESTIONS = parse(testData.questions || testData.raw || []);
       TOTAL = QUESTIONS.length;
       state = {
         favorites: {},
-        settings: {
-          answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA,
-          testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0,
-          questionTimerSec: state.settings.questionTimerSec, frozenOrder: null,
-          rangeFrom: 1, rangeTo: 0
-        },
+        settings: restoredSettings,
         session: null
       };
       updateStats();
@@ -2936,6 +2945,9 @@ async function handleStartParam() {
   CURRENT_TEST_ID = testId;
   CURRENT_TEST_TITLE = displayTitle;
   applyTitles(displayTitle);
+
+  // Сохраняем обычные настройки приложения до применения временных флагов ссылки.
+  if (!LINK_BASE_SETTINGS) LINK_BASE_SETTINGS = { ...state.settings, frozenOrder: null };
 
   // Если прохождение запрещено, загружаем тест в режиме просмотра.
   READ_ONLY_MODE = !allowPass;
