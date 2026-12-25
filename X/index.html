@@ -1493,7 +1493,7 @@ function renderCardAt(idx){
   }
   const explanation = q.explanation && state.settings.showCorrect !== false && (checked || READ_ONLY_MODE) ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
-  const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
+  const showShareQ = !READ_ONLY_MODE && !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
     ${READ_ONLY_MODE ? `<div class="view-only-note">${ICON.lock}<span>Просмотр без возможности прохождения</span></div>` : ''}
     <div class="q-header">
@@ -1555,7 +1555,7 @@ function returnFromSharedLink(){
 function attachEventsForCard(card, qIndex, idx){
   const shareQBtn = card.querySelector('[data-share-q]');
   if (shareQBtn) shareQBtn.onclick = () => {
-    if (!isPersonalTest(CURRENT_TEST_ID)) shareQuestion(qIndex);
+    if (!READ_ONLY_MODE && !isPersonalTest(CURRENT_TEST_ID)) shareQuestion(qIndex);
   };
   const editBtn = card.querySelector('[data-edit-test]');
   if (editBtn) editBtn.onclick = () => { 
