@@ -142,6 +142,7 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .opt.selected .opt-radio{border-color:var(--accent); background:var(--accent); color:var(--white);}
 .opt.correct .opt-radio{border-color:var(--good); background:var(--good); color:var(--white);}
 .opt.wrong .opt-radio{border-color:var(--bad); background:var(--bad); color:var(--white);}
+.view-only-note{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--panel2);color:var(--muted);font-size:13px;font-weight:600;}.view-only-note svg{width:18px;height:18px;flex-shrink:0;color:var(--warn);}
 .explanation-box{background:rgba(74,158,255,.08); border:1px solid rgba(74,158,255,.3); border-radius:var(--radius-sm); padding:10px 12px; margin:10px 0; font-size:13px; line-height:1.5; color:var(--text);}
 .explanation-box b{color:var(--accent); display:block; margin-bottom:4px; font-size:11px; text-transform:uppercase; letter-spacing:.5px;}
 .actions{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
@@ -800,6 +801,7 @@ const CLOUD_CHUNK = 3800;
 const CLOUD_CONCURRENCY = 5;
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
+let READ_ONLY_MODE = false;
 let importEditId = null;
 let importFocusIndex = null;
 let importSearchQuery = '';
@@ -1401,7 +1403,7 @@ function renderNavGrid(){
     grid.addEventListener('click', e => {
       const btn = e.target.closest('.nav-btn'); if (!btn || !state.session) return;
       const i = Number(btn.dataset.idx); if (!Number.isFinite(i)) return;
-      state.session.pos = i; saveStateSync(); updateNavButtonCurrent(); scrollToCard(i);
+      state.session.pos = i; if (!READ_ONLY_MODE) saveStateSync(); updateNavButtonCurrent(); scrollToCard(i);
     });
   }
 }
@@ -1481,14 +1483,14 @@ function renderCardAt(idx){
   const checked = !!state.session.checked?.[qIndex];
   const selectedArr = normalizeSelected(state.session.answers[qIndex]);
   const isLast = idx === state.session.order.length-1, isActive = idx === state.session.pos;
-  const multi = isMulti(q), hasQuestionTimer = state.settings.questionTimerSec>0;
+  const multi = isMulti(q), hasQuestionTimer = !READ_ONLY_MODE && state.settings.questionTimerSec>0;
   let opts = q.opts.map((text,i) => ({ text, originalIdx:i }));
   if (state.settings.shuffleA){
     if (!state.session.qShuffledOpts) state.session.qShuffledOpts = {};
     if (!state.session.qShuffledOpts[qIndex]) state.session.qShuffledOpts[qIndex] = shuffle(opts);
     opts = state.session.qShuffledOpts[qIndex];
   }
-  const explanation = q.explanation && state.settings.showCorrect !== false ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
+  const explanation = q.explanation && state.settings.showCorrect !== false && (checked || READ_ONLY_MODE) ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
   const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
@@ -1497,8 +1499,7 @@ function renderCardAt(idx){
       <div class="q-header-actions">
         ${showShareQ ? `<button class="share-q-btn" data-share-q="${qIndex}" title="Поделиться вопросом">${ICON.share}</button>` : ''}
         ${showEdit ? `<button class="edit-btn" data-edit-test="1" data-edit-idx="${idx}" title="Редактировать тест">${ICON.edit}</button>` : ''}
-        <button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button>
-        <button class="finish-btn" data-finish="1">${ICON.close}</button>
+        ${READ_ONLY_MODE ? '' : `<button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button><button class="finish-btn" data-finish="1">${ICON.close}</button>`}
       </div>
     </div>
     ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer-${qIndex}"><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
@@ -1506,15 +1507,15 @@ function renderCardAt(idx){
     <div class="opts-list">
       ${opts.map(opt => {
         let cls='opt'; const isSel = selectedArr.includes(opt.originalIdx);
-        if (checked){ cls+=' disabled'; if (state.settings.showCorrect !== false){ if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else cls+=' wrong'; } }
+        if (checked || (READ_ONLY_MODE && state.settings.showCorrect !== false)){ cls+=' disabled'; if (state.settings.showCorrect !== false && (checked || READ_ONLY_MODE)){ if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else if (checked) cls+=' wrong'; } }
         else if (isSel) cls+=' selected';
-        return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi?'1':'0'}" ${checked?'disabled':''}><div class="opt-radio">${ICON.check}</div><span>${escapeHtml(opt.text)}</span></button>`;
+        return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi?'1':'0'}" ${(checked || READ_ONLY_MODE)?'disabled':''}><div class="opt-radio">${ICON.check}</div><span>${escapeHtml(opt.text)}</span></button>`;
       }).join('')}
     </div>
     ${checked && explanation ? explanation : ''}
     <div class="actions">
-      ${!checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
-      <button class="btn next-btn" data-idx="${idx}">${isLast?'Завершить':'Вперёд '+ICON.arrowRight}</button>
+      ${!READ_ONLY_MODE && !checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
+      <button class="btn next-btn" data-idx="${idx}">${isLast ? (READ_ONLY_MODE ? 'Вернуться на главную' : 'Завершить') : 'Вперёд '+ICON.arrowRight}</button>
     </div>`;
   card.dataset.rendered='1';
   attachEventsForCard(card, qIndex, idx);
@@ -1539,19 +1540,20 @@ function attachEventsForCard(card, qIndex, idx){
     if (isPersonalTest(CURRENT_TEST_ID)) openImportModal(CURRENT_TEST_ID, idx); 
   };
   const starBtn = card.querySelector('.star-btn');
-  if (starBtn) starBtn.onclick = () => {
+  if (!READ_ONLY_MODE && starBtn) starBtn.onclick = () => {
     if (state.favorites[qIndex]) delete state.favorites[qIndex]; else state.favorites[qIndex]=true;
     saveStateSync(); updateStats(); flushSaveNow();
     starBtn.innerHTML = state.favorites[qIndex]?ICON.starFilled:ICON.star;
     starBtn.classList.toggle('active', !!state.favorites[qIndex]);
   };
   const finishBtn = card.querySelector('.finish-btn');
-  if (finishBtn) finishBtn.onclick = async () => {
+  if (!READ_ONLY_MODE && finishBtn) finishBtn.onclick = async () => {
     const ok = await uiConfirm({ title:'Завершить тест?', text:'Текущие ответы сохранятся, но вернуться к вопросам будет нельзя.', icon:'danger', okText:'Завершить', cancelText:'Продолжить', danger:true });
     if (ok) renderResult();
   };
   card.querySelectorAll('.opt').forEach(btn => {
     btn.onclick = () => {
+      if (READ_ONLY_MODE) return;
       const qi = Number(btn.dataset.q), origIdx = Number(btn.dataset.orig), multi = btn.dataset.multi==='1', q = QUESTIONS[qi];
       if (state.session.checked?.[qi]) return;
       haptic('select');
@@ -1593,7 +1595,7 @@ function attachEventsForCard(card, qIndex, idx){
     };
   });
   const checkBtn = card.querySelector('.check-multi');
-  if (checkBtn) checkBtn.onclick = () => {
+  if (!READ_ONLY_MODE && checkBtn) checkBtn.onclick = () => {
     const q = QUESTIONS[qIndex], current = normalizeSelected(state.session.answers[qIndex]);
     if (!current.length){ uiAlert({ title:'Ничего не выбрано', text:'Выберите варианты ответа.', icon:'info' }); return; }
     if (!state.session.checked) state.session.checked = {};
@@ -1606,6 +1608,7 @@ function attachEventsForCard(card, qIndex, idx){
   };
   const nextBtn = card.querySelector('.next-btn');
   if (nextBtn) nextBtn.onclick = async () => {
+    if (READ_ONLY_MODE && idx >= state.session.order.length-1) { location.reload(); return; }
     const qi = state.session.order[idx];
     const checked = !!state.session.checked?.[qi];
     const current = normalizeSelected(state.session.answers[qi]);
@@ -1614,7 +1617,7 @@ function attachEventsForCard(card, qIndex, idx){
       if (ok){ document.querySelector(`.check-multi[data-q="${qi}"]`)?.click(); return; }
     }
     if (idx < state.session.order.length-1){
-      state.session.pos = idx+1; saveStateSync();
+      state.session.pos = idx+1; if (!READ_ONLY_MODE) saveStateSync();
       ensureChunkAround(idx+1); renderCardAt(idx+1); renderCardAt(idx+2); renderCardAt(idx);
       maybeRerenderNav(); scrollToCard(idx+1);
     } else renderResult();
@@ -1641,7 +1644,7 @@ function applyAnswerStyles(qIndex){
 }
 function startQuestionTimer(){
   stopQuestionTimer();
-  if (!state.settings.questionTimerSec || !state.session) return;
+  if (READ_ONLY_MODE || !state.settings.questionTimerSec || !state.session) return;
   const qi = state.session.order[state.session.pos];
   const el = document.getElementById('questionTimer-'+qi);
   if (!el) return;
@@ -1767,10 +1770,12 @@ async function startSession(customOrder = null, restore = false){
   if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
   stopTimer(); stopQuestionTimer();
   applyTitles(CURRENT_TEST_TITLE);
-  document.getElementById('progressContainer').classList.remove('hidden');
+  document.getElementById('progressContainer').classList.toggle('hidden', READ_ONLY_MODE);
   document.getElementById('navContainer').classList.remove('hidden');
-  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
-  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
+  const statsBar = document.querySelector('.stats-bar');
+  if (statsBar) statsBar.classList.toggle('hidden', READ_ONLY_MODE);
+  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
+  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   if (restore && state.session){
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
@@ -1794,10 +1799,11 @@ async function startSession(customOrder = null, restore = false){
   if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
   navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
   state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0 };
-  timeRemaining = state.settings.testTimerMinutes*60;
+  timeRemaining = READ_ONLY_MODE ? 0 : state.settings.testTimerMinutes*60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
-  saveStateImmediate(); saveSessionMeta(); startTimer(); renderAllQuestions(); updateStats(); renderNavGrid();
+  if (!READ_ONLY_MODE) { saveStateImmediate(); saveSessionMeta(); startTimer(); }
+  renderAllQuestions(); updateStats(); renderNavGrid();
 }
 function startTimer(){
   clearInterval(timerInterval);
@@ -2803,8 +2809,8 @@ function updateSidebarUI(){
   document.querySelectorAll('[data-limit]').forEach(btn => { btn.classList.remove('btn-active-toggle'); btn.classList.add('btn-dark'); });
   if (state.settings.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
   else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
-  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
-  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', !isPersonalTest(CURRENT_TEST_ID));
+  document.getElementById('btnEditCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
+  document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
 }
 chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
 chkShuffleQ.onchange = e => { state.settings.shuffleQ = e.target.checked; if (!state.settings.shuffleQ) state.settings.frozenOrder = null; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
@@ -2904,16 +2910,8 @@ async function handleStartParam() {
   CURRENT_TEST_TITLE = displayTitle;
   applyTitles(displayTitle);
 
-  if (!allowPass) {
-    document.getElementById('quizArea').innerHTML = `
-      <div class="empty-state">
-        <div class="empty-illustration" style="color:var(--bad); background:rgba(231,76,60,.1); border-color:rgba(231,76,60,.3);">${ICON.lock}</div>
-        <div class="empty-title">Автор запретил прохождение</div>
-        <div class="empty-subtitle">Вы можете только посмотреть ${isQuestion ? 'вопрос' : 'название теста'}.</div>
-        <button class="btn btn-accent" onclick="location.reload()" style="margin-top:20px; max-width:300px;">Вернуться на главную</button>
-      </div>`;
-    return true;
-  }
+  // Если прохождение запрещено, загружаем тест в режиме просмотра.
+  READ_ONLY_MODE = !allowPass;
 
   const testData = await loadTestData(testId);
   QUESTIONS = parse(testData.questions || testData.raw || []);
@@ -2932,6 +2930,12 @@ async function handleStartParam() {
   updateStats();
   document.getElementById('sideMaxQ').textContent = TOTAL;
   await startSession();
+  if (READ_ONLY_MODE) {
+    const note = document.createElement('div');
+    note.className = 'view-only-note';
+    note.innerHTML = `${ICON.lock}<span>Просмотр без возможности прохождения</span>`;
+    document.getElementById('quizArea').prepend(note);
+  }
 
   if (isQuestion && state.session) {
     const qIndex = questionNumber - 1;
