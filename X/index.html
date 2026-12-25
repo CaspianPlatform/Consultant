@@ -869,8 +869,8 @@ function getCurrentDateStr(){
   const d = new Date();
   const dd = String(d.getDate()).padStart(2,'0');
   const mm = String(d.getMonth()+1).padStart(2,'0');
-  const yyyy = d.getFullYear();
-  return `${dd}.${mm}.${yyyy}`;
+  const yy = String(d.getFullYear()).slice(-2);
+  return `${dd}:${mm}.${yy}`;
 }
 function isPersonalTest(id){ 
   if (typeof id !== 'string') return false;
@@ -1755,7 +1755,10 @@ function renderResult(){
   const finishedTestId = CURRENT_TEST_ID;
   const finishedTitle = CURRENT_TEST_TITLE || 'Тест';
   const skipped = total - stats.answered;
-  const elapsedSeconds = Math.max(0, (Number(state.settings.testTimerMinutes) || 0) * 60 - (Number(timeRemaining) || 0));
+  const fallbackElapsedMs = Math.max(0, ((Number(state.settings.testTimerMinutes) || 0) * 60 - (Number(timeRemaining) || 0)) * 1000);
+  const elapsedMs = state.session && Number.isFinite(Number(state.session.startedAt))
+    ? Math.max(0, Date.now() - Number(state.session.startedAt))
+    : fallbackElapsedMs;
   appendHistory({
     testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
     date: new Date().toISOString(), total, good: stats.good, bad: stats.bad, skipped,
@@ -1826,7 +1829,7 @@ function renderResult(){
       startSession(sk);
     }
   };
-  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle, finishedTestId, elapsedSeconds);
+  document.getElementById('resShare').onclick = () => shareResult(pct, grade, stats, total, finishedTitle, finishedTestId, elapsedMs);
   updateStats();
   setTimeout(renderEmptyState, 100);
 }
@@ -1846,6 +1849,7 @@ async function startSession(customOrder = null, restore = false){
   document.getElementById('btnEditCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   if (restore && state.session){
+    if (!Number.isFinite(Number(state.session.startedAt))) state.session.startedAt = Date.now();
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
     if (timeRemaining>0) startTimer();
@@ -1867,7 +1871,7 @@ async function startSession(customOrder = null, restore = false){
   }
   if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
   navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
-  state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0 };
+  state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0, startedAt: Date.now() };
   timeRemaining = READ_ONLY_MODE ? 0 : state.settings.testTimerMinutes*60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
@@ -2145,7 +2149,7 @@ function shareQuestion(qIndex) {
 /* ============================================================
    SHARE RESULT
    ============================================================ */
-async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedSeconds = 0){
+async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedMs = 0){
   const canvas = document.getElementById('shareCanvas');
   const academic = getTestAcademicInfo(testId);
   const W = 600, H = 760;
@@ -2155,10 +2159,11 @@ async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedS
   // Canvas-результат строится отдельно от интерфейса и не добавляет видимых элементов на страницу.
   canvas.width = W;
   canvas.height = H;
+  window.__resultElapsedMs = elapsedMs;
   drawResultBackground(ctx, W, H);
   drawResultHeading(ctx, W, testTitle, academic);
   drawResultScore(ctx, W, pct, grade);
-  drawResultStats(ctx, W, stats, total, elapsedSeconds);
+  drawResultStats(ctx, W, stats, total, elapsedMs);
   await drawResultUser(ctx, H);
 
   try {
@@ -2169,8 +2174,8 @@ async function shareResult(pct, grade, stats, total, testTitle, testId, elapsedS
   }
 }
 function drawResultBackground(ctx, W, H){
-  // Однотонный фон в цвет основного фона сайта; без внешней рамки и декоративных полос.
-  const siteBackground = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0a0a0a';
+  // Фон совпадает с тёмно-серой подложкой блока профиля (user-block).
+  const siteBackground = getComputedStyle(document.documentElement).getPropertyValue('--panel2').trim() || '#1f1f1f';
   ctx.fillStyle = siteBackground;
   ctx.fillRect(0, 0, W, H);
 }
@@ -2233,22 +2238,22 @@ function drawResultScore(ctx, W, pct, grade){
   ctx.fillStyle = '#303846'; roundRect(ctx, barX, 480, barW, 8, 4); ctx.fill();
   ctx.fillStyle = color; roundRect(ctx, barX, 480, barW * Math.max(0, Math.min(100, Number(pct) || 0)) / 100, 8, 4); ctx.fill();
 }
-function formatDurationHMS(totalSeconds){
-  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainder = seconds % 60;
-  return [hours, minutes, remainder].map(value => String(value).padStart(2, '0')).join(':');
+function formatDurationHMSms(totalMilliseconds){
+  const ms = Math.max(0, Math.floor(Number(totalMilliseconds) || 0));
+  const hours = Math.floor(ms / 3600000);
+  const minutes = Math.floor((ms % 3600000) / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
+  const millis = ms % 1000;
+  return [hours, minutes, seconds].map(value => String(value).padStart(2, '0')).join(':') + ':' + String(millis).padStart(3, '0');
 }
-function drawResultStats(ctx, W, stats, total, elapsedSeconds){
+function drawResultStats(ctx, W, stats, total, elapsedMs){
   const columns = [
     { label: 'Верно', value: stats.good, color: '#35c98a' },
     { label: 'Неверно', value: stats.bad, color: '#f07171' },
-    { label: 'Всего', value: total, color: '#e8edf5' },
-    { label: 'Время (ч:м:с)', value: formatDurationHMS(elapsedSeconds), color: '#4a9eff' }
+    { label: 'Всего', value: total, color: '#e8edf5' }
   ];
-  const cardW = 120, cardH = 68, gap = 12;
-  const totalW = cardW * 4 + gap * 3, startX = (W - totalW) / 2;
+  const cardW = 150, cardH = 68, gap = 16;
+  const totalW = cardW * columns.length + gap * (columns.length - 1), startX = (W - totalW) / 2;
   columns.forEach((item, index) => {
     const x = startX + index * (cardW + gap), y = 535;
     ctx.fillStyle = '#1f1f1f'; roundRect(ctx, x, y, cardW, cardH, 12); ctx.fill();
@@ -2262,6 +2267,7 @@ function drawResultStats(ctx, W, stats, total, elapsedSeconds){
 async function drawResultUser(ctx, H){
   const name = getUserDisplayName();
   const date = getCurrentDateStr();
+  const duration = formatDurationHMSms(window.__resultElapsedMs || 0);
   const x = 48, y = H - 126, width = 504, height = 76, size = 48;
   ctx.fillStyle = '#1f1f1f'; ctx.strokeStyle = '#333333'; ctx.lineWidth = 1;
   roundRect(ctx, x, y, width, height, 14); ctx.fill(); ctx.stroke();
@@ -2278,7 +2284,7 @@ async function drawResultUser(ctx, H){
   const nameLines = wrapCanvasText(ctx, name, maxWidth, 1, nameFont);
   ctx.font = nameFont; ctx.fillText(nameLines[0] || 'Пользователь', textX, y + 32);
   ctx.fillStyle = '#9aa6b7'; ctx.font = '12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Дата прохождения: ' + date, textX, y + 53);
+  ctx.fillText('Прохождение: ' + date + ' ' + duration, textX, y + 53);
 }
 function drawCircularImage(ctx, image, x, y, size){
   ctx.save();
