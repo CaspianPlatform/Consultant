@@ -646,31 +646,16 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 
 <div class="modal-overlay" id="shareModal">
   <div class="modal">
-    <div class="modal-title">Поделиться</div>
+    <div class="modal-title">Настройки ссылки</div>
     <div style="margin-bottom:16px;">
-      <div class="setting-title">Название для получателя</div>
-      <input type="text" class="setting-input" id="shareTitleInput" maxlength="50" placeholder="Введите название">
+      <label class="setting-row"><input type="checkbox" id="chkShareShowName" checked><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Показывать название теста</span></label>
+      <label class="setting-row"><input type="checkbox" id="chkShareAllowPass" checked><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Разрешить прохождение</span></label>
+      <label class="setting-row"><input type="checkbox" id="chkShareShuffleQ"><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Перемешивать вопросы</span></label>
+      <label class="setting-row"><input type="checkbox" id="chkShareShuffleA"><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Перемешивать варианты ответов</span></label>
+      <label class="setting-row"><input type="checkbox" id="chkShareShowCorrect" checked><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Показывать правильные ответы</span></label>
     </div>
-    <div style="margin-bottom:16px;">
-      <label class="setting-row">
-        <input type="checkbox" id="chkShareShowName" checked>
-        <span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
-        <span>Показывать название теста</span>
-      </label>
-      <label class="setting-row">
-        <input type="checkbox" id="chkShareAllowPass" checked>
-        <span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
-        <span>Разрешить пройти весь тест</span>
-      </label>
-    </div>
-    <div style="margin-bottom:16px;">
-      <div class="setting-title">Ссылка</div>
-      <div style="background:var(--panel2); padding:10px; border-radius:8px; border:1px solid var(--border); font-size:12px; word-break:break-all; color:var(--accent);" id="sharePreviewLink">...</div>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-dark" id="shareCancelBtn">Отмена</button>
-      <button class="btn btn-accent" id="shareConfirmBtn">Поделиться</button>
-    </div>
+    <div style="margin-bottom:16px;"><div class="setting-title">Ссылка</div><div style="background:var(--panel2); padding:10px; border-radius:8px; border:1px solid var(--border); font-size:12px; word-break:break-all; color:var(--accent);" id="sharePreviewLink">...</div></div>
+    <div class="modal-actions"><button class="btn btn-dark" id="shareCancelBtn">Отмена</button><button class="btn btn-accent" id="shareConfirmBtn">Поделиться</button></div>
   </div>
 </div>
 
@@ -822,7 +807,7 @@ let importSearchQuery = '';
 let state = {
   favorites: {},
   settings: {
-    answerNow: true, shuffleQ: false, shuffleA: false,
+    answerNow: true, shuffleQ: false, shuffleA: false, showCorrect: true,
     testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0,
     frozenOrder: null, rangeFrom: 1, rangeTo: 0
   },
@@ -1503,7 +1488,7 @@ function renderCardAt(idx){
     if (!state.session.qShuffledOpts[qIndex]) state.session.qShuffledOpts[qIndex] = shuffle(opts);
     opts = state.session.qShuffledOpts[qIndex];
   }
-  const explanation = q.explanation ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
+  const explanation = q.explanation && state.settings.showCorrect !== false ? `<div class="explanation-box"><b>Объяснение</b>${escapeHtml(q.explanation)}</div>` : '';
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
   const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
@@ -1521,7 +1506,7 @@ function renderCardAt(idx){
     <div class="opts-list">
       ${opts.map(opt => {
         let cls='opt'; const isSel = selectedArr.includes(opt.originalIdx);
-        if (checked){ cls+=' disabled'; if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else cls+=' wrong'; }
+        if (checked){ cls+=' disabled'; if (state.settings.showCorrect !== false){ if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else cls+=' wrong'; } }
         else if (isSel) cls+=' selected';
         return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi?'1':'0'}" ${checked?'disabled':''}><div class="opt-radio">${ICON.check}</div><span>${escapeHtml(opt.text)}</span></button>`;
       }).join('')}
@@ -1640,11 +1625,13 @@ function applyAnswerStyles(qIndex){
   const q = QUESTIONS[qIndex];
   card.querySelectorAll('.opt').forEach(opt => {
     opt.classList.add('disabled'); opt.disabled = true;
-    if (q.correctSet.includes(Number(opt.dataset.orig))){ opt.classList.remove('selected','wrong'); opt.classList.add('correct'); }
-    else { opt.classList.remove('selected','correct'); opt.classList.add('wrong'); }
+    if (state.settings.showCorrect !== false){
+      if (q.correctSet.includes(Number(opt.dataset.orig))){ opt.classList.remove('selected','wrong'); opt.classList.add('correct'); }
+      else { opt.classList.remove('selected','correct'); opt.classList.add('wrong'); }
+    } else { opt.classList.remove('correct','wrong'); }
   });
   const checkBtn = card.querySelector('.check-multi'); if (checkBtn) checkBtn.remove();
-  if (q.explanation && !card.querySelector('.explanation-box')){
+  if (state.settings.showCorrect !== false && q.explanation && !card.querySelector('.explanation-box')){
     const box = document.createElement('div');
     box.className = 'explanation-box';
     box.innerHTML = `<b>Объяснение</b>${escapeHtml(q.explanation)}`;
@@ -1981,17 +1968,16 @@ let currentShareQuestionIndex = -1;
 
 function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = -1) {
   currentShareTestId = testId;
-  currentShareTestTitle = testTitle;
+  currentShareTestTitle = testTitle || 'Тест';
   currentShareIsQuestion = isQuestion;
   currentShareQuestionIndex = qIndex;
-
-  const modal = document.getElementById('shareModal');
-  document.getElementById('shareTitleInput').value = isQuestion ? 'Вопрос от друга' : testTitle;
   document.getElementById('chkShareShowName').checked = true;
   document.getElementById('chkShareAllowPass').checked = true;
-  
+  document.getElementById('chkShareShuffleQ').checked = false;
+  document.getElementById('chkShareShuffleA').checked = false;
+  document.getElementById('chkShareShowCorrect').checked = true;
   updateSharePreview();
-  modal.classList.add('show');
+  document.getElementById('shareModal').classList.add('show');
   if (tg?.BackButton) tg.BackButton.show();
 }
 function closeShareModal() {
@@ -1999,34 +1985,36 @@ function closeShareModal() {
   if (tg?.BackButton) tg.BackButton.hide();
 }
 function updateSharePreview() {
-  const showName = document.getElementById('chkShareShowName').checked;
-  const allowPass = document.getElementById('chkShareAllowPass').checked;
-  const title = document.getElementById('shareTitleInput').value.trim() || 'Тест';
-  const nameFlag = `s${showName ? 1 : 0}`;
-  const accessFlag = `a${allowPass ? 1 : 0}`;
-
-  // Формат: ID:s1:a1 для теста; q:ID:НОМЕР:s1:a1 для отдельного вопроса.
-  const startParam = currentShareIsQuestion
-    ? `q:${currentShareTestId}:${currentShareQuestionIndex + 1}:${nameFlag}:${accessFlag}`
-    : `${currentShareTestId}:${nameFlag}:${accessFlag}`;
+  const flags = [
+    document.getElementById('chkShareShowName').checked ? 'name' : 'noname',
+    document.getElementById('chkShareAllowPass').checked ? 'pass' : 'nopass',
+    document.getElementById('chkShareShuffleQ').checked ? 'shuffle' : 'noshuffle',
+    document.getElementById('chkShareShuffleA').checked ? 'answers' : 'noanswers',
+    document.getElementById('chkShareShowCorrect').checked ? 'correct' : 'nocorrect'
+  ];
+  const prefix = currentShareIsQuestion
+    ? `${currentShareTestId}:${currentShareQuestionIndex + 1}`
+    : `${currentShareTestId}`;
+  const startParam = [prefix, ...flags].join(':');
   const url = `https://t.me/ConsultantCloudbot/link?startapp=${encodeURIComponent(startParam)}`;
   document.getElementById('sharePreviewLink').textContent = url;
-  return { url, title };
+  return { url, title: currentShareTestTitle || 'Тест' };
 }
-document.getElementById('chkShareShowName').onchange = updateSharePreview;
-document.getElementById('chkShareAllowPass').onchange = updateSharePreview;
-document.getElementById('shareTitleInput').oninput = updateSharePreview;
+['chkShareShowName','chkShareAllowPass','chkShareShuffleQ','chkShareShuffleA','chkShareShowCorrect'].forEach(id => {
+  document.getElementById(id).onchange = updateSharePreview;
+});
 document.getElementById('shareCancelBtn').onclick = closeShareModal;
 document.getElementById('shareModal').addEventListener('click', e => { if (e.target.id === 'shareModal') closeShareModal(); });
 document.getElementById('shareConfirmBtn').onclick = () => {
   const { url, title } = updateSharePreview();
-  const text = currentShareIsQuestion ? `Вопрос: ${QUESTIONS[currentShareQuestionIndex]?.q?.slice(0, 40)}...` : `Пройди тест «${title}»:`;
+  const questionText = QUESTIONS[currentShareQuestionIndex]?.q;
+  const text = currentShareIsQuestion ? `Вопрос: ${(questionText || '').slice(0, 40)}...` : `Пройди тест «${title}»: `;
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
   } else {
     navigator.clipboard.writeText(url).then(() => {
       uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
-    });
+    }).catch(() => uiAlert({ title: 'Не удалось скопировать', text: url, icon: 'info' }));
   }
   closeShareModal();
 };
@@ -2859,12 +2847,12 @@ async function handleStartParam() {
   if (!startParam) return false;
 
   const parts = startParam.split(':');
-  const isQuestion = parts[0] === 'q';
-  const testId = isQuestion ? parts[1] : parts[0];
-  const questionNumber = isQuestion ? Number(parts[2]) : null;
-  const flagParts = isQuestion ? parts.slice(3) : parts.slice(1);
-  const showName = flagParts.includes('s1');
-  const allowPass = flagParts.includes('a1');
+  const testId = parts[0];
+  const hasQuestionNumber = /^\d+$/.test(parts[1] || '');
+  const isQuestion = hasQuestionNumber;
+  const questionNumber = isQuestion ? Number(parts[1]) : null;
+  const flagParts = parts.slice(isQuestion ? 2 : 1);
+  const flags = new Set(flagParts);
 
   if (!testId || (isQuestion && (!Number.isInteger(questionNumber) || questionNumber < 1))) {
     await uiAlert({ title: 'Ошибка', text: 'Некорректная ссылка.', icon: 'danger' });
@@ -2878,6 +2866,8 @@ async function handleStartParam() {
     return false;
   }
 
+  const showName = flags.has('name');
+  const allowPass = flags.has('pass');
   const displayTitle = showName ? (meta.title || 'Тест') : ((DB && DB.siteTitle) ? DB.siteTitle : 'Consultant');
   CURRENT_TEST_ID = testId;
   CURRENT_TEST_TITLE = displayTitle;
@@ -2897,17 +2887,30 @@ async function handleStartParam() {
   const testData = await loadTestData(testId);
   QUESTIONS = parse(testData.questions || testData.raw || []);
   TOTAL = QUESTIONS.length;
-  state = { favorites: {}, settings: state.settings, session: null };
+  state = {
+    favorites: {},
+    settings: {
+      ...state.settings,
+      shuffleQ: flags.has('shuffle'),
+      shuffleA: flags.has('answers'),
+      showCorrect: flags.has('correct'),
+      frozenOrder: null
+    },
+    session: null
+  };
   updateStats();
   document.getElementById('sideMaxQ').textContent = TOTAL;
   await startSession();
 
-  if (isQuestion) {
+  if (isQuestion && state.session) {
     const qIndex = questionNumber - 1;
     if (qIndex >= 0 && qIndex < TOTAL) {
-      state.session.pos = qIndex;
-      renderAllQuestions();
-      scrollToCard(qIndex);
+      const position = state.session.order.indexOf(qIndex);
+      if (position >= 0) {
+        state.session.pos = position;
+        renderAllQuestions();
+        scrollToCard(position);
+      }
     } else {
       await uiAlert({ title: 'Ошибка', text: 'Вопрос по этой ссылке не найден.', icon: 'danger' });
     }
