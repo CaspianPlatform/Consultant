@@ -1987,6 +1987,9 @@ function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = 
   currentShareTestTitle = testTitle || 'Тест';
   currentShareIsQuestion = isQuestion;
   currentShareQuestionIndex = qIndex;
+  // В окне конкретного вопроса настройка перемешивания вопросов не нужна.
+  const shuffleQuestionsRow = document.getElementById('chkShareShuffleQ').closest('.setting-row');
+  shuffleQuestionsRow.style.display = isQuestion ? 'none' : '';
   document.getElementById('chkShareShowName').checked = true;
   document.getElementById('chkShareAllowPass').checked = true;
   document.getElementById('chkShareShuffleQ').checked = false;
@@ -2004,7 +2007,8 @@ function updateSharePreview() {
   const flags = [
     document.getElementById('chkShareShowName').checked ? 'name' : 'noname',
     document.getElementById('chkShareAllowPass').checked ? 'pass' : 'nopass',
-    document.getElementById('chkShareShuffleQ').checked ? 'shuffle' : 'noshuffle',
+    // Для ссылки на конкретный вопрос оставляем только четыре переключателя.
+    ...(!currentShareIsQuestion ? [document.getElementById('chkShareShuffleQ').checked ? 'shuffle' : 'noshuffle'] : []),
     document.getElementById('chkShareShuffleA').checked ? 'answers' : 'noanswers',
     document.getElementById('chkShareShowCorrect').checked ? 'correct' : 'nocorrect'
   ];
