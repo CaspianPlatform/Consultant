@@ -201,6 +201,21 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .nav-select{background:var(--panel2); border:1px solid var(--border); color:var(--text); padding:8px 10px; border-radius:6px; width:100%; font-size:14px; margin-bottom:8px; outline:none; cursor:pointer; -webkit-appearance:none; appearance:none;}
 .nav-select:focus{border-color:var(--accent);}
 .nav-select:disabled{opacity:.5; cursor:not-allowed;}
+/* Breadcrumb hierarchy picker */
+.nav-select{display:none!important;}
+.nav-crumbs{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 0 12px;padding:8px 9px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;}
+.nav-crumb{border:0;background:transparent;color:var(--muted);font:600 11px/1.35 system-ui;cursor:pointer;padding:3px 1px;max-width:100%;overflow-wrap:anywhere;}
+.nav-crumb.current{color:var(--text);}
+.nav-crumb:disabled{cursor:default;opacity:1;}
+.nav-crumb-sep{color:var(--muted);font-size:11px;}
+.nav-step-title{font-size:14px;font-weight:650;color:var(--text);margin:0 0 8px;}
+.nav-step-hint{font-size:11px;color:var(--muted);margin:-3px 0 9px;}
+.nav-choice-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+.nav-choice{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:11px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;color:var(--text);font:500 13px/1.35 system-ui;cursor:pointer;}
+.nav-choice:active{border-color:var(--accent);}
+.nav-choice svg{width:15px;height:15px;flex-shrink:0;color:var(--muted);}
+.nav-back{display:flex;align-items:center;gap:6px;margin:0 0 10px;padding:5px 0;border:0;background:transparent;color:var(--muted);font:500 12px system-ui;cursor:pointer;}
+.nav-back svg{width:14px;height:14px;}
 .nav-loading{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); padding:8px 0;}
 .nav-error{background:rgba(231,76,60,.15); border:1px solid var(--bad); color:var(--bad); padding:10px 12px; border-radius:var(--radius-sm); font-size:13px; line-height:1.4; margin-bottom:10px;}
 .nav-empty{color:var(--muted); font-size:13px; padding:10px 0; text-align:center; line-height:1.4;}
@@ -502,6 +517,7 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
         <select class="nav-select" id="selFaculty" disabled><option value="">Факультет</option></select>
         <select class="nav-select" id="selCourse" disabled><option value="">Курс</option></select>
         <select class="nav-select" id="selSubject" disabled><option value="">Предмет</option></select>
+        <div id="navPicker"></div>
         <div id="testListContainer" style="margin-top:8px;"></div>
       </div>
       <div class="nav-empty" id="navEmpty" style="display:none;"></div>
@@ -2775,10 +2791,68 @@ function getUni(){ return DB.universities[Number(selUniversity.value)]; }
 function getFac(){ const u=getUni(); return u&&u.faculties?u.faculties[Number(selFaculty.value)]:null; }
 function getCourse(){ const f=getFac(); return f&&f.courses?f.courses[Number(selCourse.value)]:null; }
 function getSubject(){ const c=getCourse(); return c&&c.subjects?c.subjects[Number(selSubject.value)]:null; }
-selUniversity.onchange = () => { resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const u=getUni(); if (u?.faculties?.length){ fillSelect(selFaculty,u.faculties,'Факультет'); selFaculty.disabled=false; } };
-selFaculty.onchange = () => { resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const f=getFac(); if (f?.courses?.length){ fillSelect(selCourse,f.courses,'Курс'); selCourse.disabled=false; } };
-selCourse.onchange = () => { resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const c=getCourse(); if (c?.subjects?.length){ fillSelect(selSubject,c.subjects,'Предмет'); selSubject.disabled=false; } };
+const navPicker = document.getElementById('navPicker');
+let navCurrentStep = 0;
+const navLevels = [
+  {label:'ВУЗ', select:selUniversity, getItems:()=>DB?.universities||[], placeholder:'Выберите ВУЗ'},
+  {label:'Факультет', select:selFaculty, getItems:()=>getUni()?.faculties||[], placeholder:'Выберите факультет'},
+  {label:'Курс', select:selCourse, getItems:()=>getFac()?.courses||[], placeholder:'Выберите курс'},
+  {label:'Предмет', select:selSubject, getItems:()=>getCourse()?.subjects||[], placeholder:'Выберите предмет'}
+];
+function navSelectedName(index){
+  const sel=navLevels[index].select;
+  if(!sel.value) return '';
+  const item=navLevels[index].getItems()[Number(sel.value)];
+  return item?.name||'';
+}
+function renderNavPicker(){
+  if(!navPicker || !DB) return;
+  const selected=navLevels.map((_,i)=>navSelectedName(i));
+  const completed=selected.filter(Boolean).length;
+  navCurrentStep=Math.min(navCurrentStep,3);
+  let html='<div class="nav-crumbs" aria-label="Путь выбора">';
+  navLevels.forEach((level,i)=>{
+    if(i) html+='<span class="nav-crumb-sep">›</span>';
+    const name=selected[i];
+    if(name){
+      html+=`<button type="button" class="nav-crumb ${i===navCurrentStep?'current':''}" data-nav-level="${i}" ${i===navCurrentStep?'disabled':''}>${escapeHtml(name)}</button>`;
+    } else {
+      html+=`<button type="button" class="nav-crumb" data-nav-level="${i}" disabled>${level.label}</button>`;
+    }
+  });
+  html+='</div>';
+  if(completed===4){
+    html+='<div class="nav-step-title">Тесты по выбранному предмету</div>';
+  } else {
+    const level=navLevels[navCurrentStep];
+    const items=level.getItems();
+    html+=`<div class="nav-step-title">${level.placeholder}</div><div class="nav-step-hint">Шаг ${navCurrentStep+1} из 4</div><div class="nav-choice-list">`;
+    if(items.length){
+      items.forEach((item,i)=>{html+=`<button type="button" class="nav-choice" data-nav-choice="${i}"><span>${escapeHtml(item.name||'Без названия')}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>`;});
+    } else html+='<div class="nav-empty">Нет доступных вариантов.</div>';
+    html+='</div>';
+    if(navCurrentStep>0) html+='<button type="button" class="nav-back" id="navBackBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Назад</button>';
+  }
+  navPicker.innerHTML=html;
+  navPicker.querySelectorAll('[data-nav-level]').forEach(btn=>btn.addEventListener('click',()=>{
+    const target=Number(btn.dataset.navLevel); if(!selected[target]) return;
+    for(let i=target+1;i<4;i++){navLevels[i].select.value=''; resetSelect(navLevels[i].select,navLevels[i].label);}
+    testListContainer.innerHTML=''; navCurrentStep=target; renderNavPicker();
+  }));
+  navPicker.querySelectorAll('[data-nav-choice]').forEach(btn=>btn.addEventListener('click',()=>{
+    const level=navLevels[navCurrentStep]; level.select.value=btn.dataset.navChoice;
+    level.select.dispatchEvent(new Event('change'));
+    renderNavPicker();
+  }));
+  const back=navPicker.querySelector('#navBackBtn');
+  if(back) back.onclick=()=>{const target=navCurrentStep-1; for(let i=target+1;i<4;i++){navLevels[i].select.value='';resetSelect(navLevels[i].select,navLevels[i].label);} testListContainer.innerHTML=''; navCurrentStep=target; renderNavPicker();};
+}
+
+selUniversity.onchange = () => { resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const u=getUni(); if (u?.faculties?.length){ fillSelect(selFaculty,u.faculties,'Факультет'); selFaculty.disabled=false; } navCurrentStep=1; renderNavPicker(); };
+selFaculty.onchange = () => { resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const f=getFac(); if (f?.courses?.length){ fillSelect(selCourse,f.courses,'Курс'); selCourse.disabled=false; } navCurrentStep=2; renderNavPicker(); };
+selCourse.onchange = () => { resetSelect(selSubject,'Предмет'); testListContainer.innerHTML=''; const c=getCourse(); if (c?.subjects?.length){ fillSelect(selSubject,c.subjects,'Предмет'); selSubject.disabled=false; } navCurrentStep=3; renderNavPicker(); };
 selSubject.onchange = () => {
+  navCurrentStep=3; renderNavPicker();
   testListContainer.innerHTML='';
   const s = getSubject();
   const tIds = s && Array.isArray(s.testIds) ? s.testIds : [];
@@ -2863,8 +2937,9 @@ async function loadAndRenderHierarchy(){
     const hasAny = DB.universities.some(u => (u.faculties||[]).some(f => (f.courses||[]).some(c => (c.subjects||[]).some(s => (s.testIds||[]).length>0))));
     if (!DB.universities.length || !hasAny){ navLoading.style.display='none'; navEmpty.style.display='block'; navEmpty.textContent='База тестов пуста.'; return; }
     fillSelect(selUniversity, DB.universities, 'Вуз'); selUniversity.disabled=false;
+    navCurrentStep=0;
     resetSelect(selFaculty,'Факультет'); resetSelect(selCourse,'Курс'); resetSelect(selSubject,'Предмет'); testListContainer.innerHTML='';
-    navLoading.style.display='none'; navSelectors.style.display='block';
+    navLoading.style.display='none'; navSelectors.style.display='block'; renderNavPicker();
   } catch(e){ navLoading.style.display='none'; navError.style.display='block'; navError.textContent='Ошибка загрузки: '+e.message; navRetryBtn.style.display='block'; }
 }
 navRetryBtn.onclick = () => loadAndRenderHierarchy();
