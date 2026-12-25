@@ -1544,6 +1544,9 @@ function returnFromSharedLink(){
   QUESTIONS = [];
   TOTAL = 0;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
+  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  LINK_BASE_SETTINGS = null;
   applyTitles(DB?.siteTitle || null);
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
@@ -1725,6 +1728,9 @@ function renderResult(){
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
+  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  LINK_BASE_SETTINGS = null;
   applyTitles(null);
   document.getElementById('progressContainer').classList.add('hidden');
   document.getElementById('navContainer').classList.add('hidden');
@@ -2012,6 +2018,7 @@ let currentShareTestId = null;
 let currentShareTestTitle = null;
 let currentShareIsQuestion = false;
 let currentShareQuestionIndex = -1;
+let currentShareQuestionText = '';
 
 function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = -1) {
   if (!testId || testId === 'null' || testId === 'undefined') {
@@ -2022,6 +2029,7 @@ function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = 
   currentShareTestTitle = testTitle || 'Тест';
   currentShareIsQuestion = isQuestion;
   currentShareQuestionIndex = qIndex;
+  currentShareQuestionText = isQuestion && QUESTIONS[qIndex] ? String(QUESTIONS[qIndex].q || '') : '';
   // В окне конкретного вопроса настройка перемешивания вопросов не нужна.
   const shuffleQuestionsRow = document.getElementById('chkShareShuffleQ').closest('.setting-row');
   shuffleQuestionsRow.style.display = isQuestion ? 'none' : '';
@@ -2064,18 +2072,23 @@ document.getElementById('shareCancelBtn').onclick = closeShareModal;
 document.getElementById('shareModal').addEventListener('click', e => { if (e.target.id === 'shareModal') closeShareModal(); });
 document.getElementById('shareConfirmBtn').onclick = () => {
   const { url, title } = updateSharePreview();
-  const questionText = QUESTIONS[currentShareQuestionIndex]?.q;
+  const questionText = currentShareQuestionText;
   const showName = document.getElementById('chkShareShowName').checked;
   const allowPass = document.getElementById('chkShareAllowPass').checked;
   const text = currentShareIsQuestion
     ? `${showName ? `«${title}» — ` : ''}Вопрос: ${(questionText || '').slice(0, 40)}...`
     : `${allowPass ? 'Пройди тест' : 'Посмотри тест'}${showName ? ` «${title}»` : ''}:`;
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
-  } else {
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  if (tg && typeof tg.openTelegramLink === 'function') {
+    try { tg.openTelegramLink(shareUrl); closeShareModal(); return; }
+    catch (e) { console.warn('Telegram share failed:', e); }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     navigator.clipboard.writeText(url).then(() => {
       uiAlert({ title: 'Ссылка скопирована', text: 'Отправьте её другу.', icon: 'info' });
-    }).catch(() => uiAlert({ title: 'Не удалось скопировать', text: url, icon: 'info' }));
+    }).catch(() => uiAlert({ title: 'Ссылка готова', text: url, icon: 'info' }));
+  } else {
+    uiAlert({ title: 'Ссылка готова', text: url, icon: 'info' });
   }
   closeShareModal();
 };
@@ -2087,7 +2100,7 @@ function shareQuestion(qIndex) {
     return;
   }
   const q = QUESTIONS[qIndex];
-  if (!q) return;
+  if (!Number.isInteger(qIndex) || qIndex < 0 || !q) { uiAlert({ title: 'Не удалось создать ссылку', text: 'Вопрос не найден. Обновите карточку и попробуйте снова.', icon: 'warn' }); return; }
   openShareSettingsModal(CURRENT_TEST_ID, CURRENT_TEST_TITLE, true, qIndex);
 }
 
@@ -2715,6 +2728,7 @@ selSubject.onchange = () => {
       // Обычный выбор из базы завершает режим ссылки: удаляем сохранённый deep-link,
       // чтобы он не восстановился при следующем запуске Mini App.
       try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e) {}
+      cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
       LINK_BASE_SETTINGS = null;
       // Обычный выбор из базы не должен наследовать ограничения и флаги общей ссылки.
       READ_ONLY_MODE = false;
@@ -2896,6 +2910,9 @@ document.getElementById('btnDeleteCurrentTest').onclick = async () => {
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
+  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  LINK_BASE_SETTINGS = null;
   applyTitles(null);
   document.getElementById('btnEditCurrentTest').classList.add('hidden');
   document.getElementById('btnDeleteCurrentTest').classList.add('hidden');
@@ -2929,8 +2946,7 @@ async function handleStartParam() {
   const telegramStartParam = tg?.initDataUnsafe?.start_param;
   let startParam = telegramStartParam || null;
 
-  // Если Telegram не передал новую ссылку, восстанавливаем ранее сохранённую.
-  // Для новой ссылки запись в хранилища выполняется только после подтверждения перехода.
+  // Если Telegram не передал новую ссылку, восстанавливаем активную ссылку.
   if (!telegramStartParam) {
     try { startParam = await cloudGet(ACTIVE_LINK_KEY); } catch(e) { startParam = null; }
     if (!startParam) {
@@ -2939,29 +2955,41 @@ async function handleStartParam() {
   }
   if (!startParam) return false;
 
-  // Формат Telegram-safe: ID[_номерВопроса]_name_pass_shuffle_answers_correct
-  const parts = startParam.split('_');
+  // Разбираем Telegram-safe формат: ID[_номерВопроса]_name_pass_shuffle_answers_correct
+  const parts = String(startParam).split('_');
   const testId = parts[0];
   const hasQuestionNumber = /^\d+$/.test(parts[1] || '');
   const isQuestion = hasQuestionNumber;
   const questionNumber = isQuestion ? Number(parts[1]) : null;
   const flagParts = parts.slice(isQuestion ? 2 : 1);
+  const allowedFlags = new Set(['name','noname','pass','nopass','shuffle','noshuffle','answers','noanswers','correct','nocorrect']);
   const flags = new Set(flagParts);
-
-  if (!testId || (isQuestion && (!Number.isInteger(questionNumber) || questionNumber < 1))) {
-    await uiAlert({ title: 'Ошибка', text: 'Некорректная ссылка.', icon: 'danger' });
+  if (flagParts.some(f => !allowedFlags.has(f)) || new Set(flagParts.map(f => f.replace(/^no/, ''))).size !== flagParts.length) {
+    await uiAlert({ title: 'Ошибка ссылки', text: 'В ссылке указаны неизвестные или противоречивые настройки.', icon: 'danger' });
     return false;
   }
+  // Для старых ссылок без флагов применяем безопасные предсказуемые значения.
+  const has = (yes, no, fallback) => flags.has(yes) ? true : flags.has(no) ? false : fallback;
+
+  if (!testId || (isQuestion && (!Number.isSafeInteger(questionNumber) || questionNumber < 1))) {
+    await uiAlert({ title: 'Ошибка ссылки', text: 'Некорректная ссылка.', icon: 'danger' });
+    return false;
+  }
+
+  // Не перезапускаем уже восстановленный обычный тест по той же сохранённой
+  // ссылке при повторном открытии Mini App: иначе теряется текущий прогресс.
+  const restoredSameFullTest = !telegramStartParam && !isQuestion &&
+    has('pass', 'nopass', true) && state.session && CURRENT_TEST_ID === testId;
+  if (restoredSameFullTest) return true;
 
   if (!DB) DB = await loadDatabase();
   const meta = DB.tests?.[testId];
   if (!meta) {
-    await uiAlert({ title: 'Ошибка', text: 'Тест не найден в базе.', icon: 'danger' });
+    await uiAlert({ title: 'Ошибка', text: 'Тест по ссылке не найден в базе.', icon: 'danger' });
     return false;
   }
 
-  // Если уже открыт другой тест, сначала спрашиваем разрешение на замену.
-  // При отказе текущая сессия и сохранённая активная ссылка не изменяются.
+  // Предупреждаем только при замене действительно открытого другого теста.
   if (state.session && CURRENT_TEST_ID && CURRENT_TEST_ID !== testId) {
     const confirmed = await uiConfirm({
       title: 'Открыть другой тест?',
@@ -2970,72 +2998,90 @@ async function handleStartParam() {
       okText: 'Открыть тест',
       cancelText: 'Остаться'
     });
+    // Отказ не считается ошибкой обработки: оставляем текущий тест без изменений.
     if (!confirmed) return true;
   }
 
-  // Новую Telegram-ссылку сохраняем только после подтверждения перехода.
-  if (telegramStartParam) {
-    try { localStorage.setItem(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {}
-    try { await cloudSet(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {
-      console.warn('Не удалось сохранить ссылку в Telegram CloudStorage:', e);
-    }
-  } else {
-    // Синхронизируем найденную ссылку между двумя хранилищами.
-    try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
-    try { await cloudSet(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+  // Сначала полностью загружаем и проверяем целевой тест. Текущую сессию
+  // не трогаем, пока данные нового теста не готовы.
+  let testData;
+  try {
+    testData = await loadTestData(testId);
+  } catch(e) {
+    await uiAlert({ title: 'Ошибка загрузки', text: 'Не удалось загрузить тест: ' + (e?.message || e), icon: 'danger' });
+    return false;
   }
 
-  const showName = flags.has('name');
-  const allowPass = flags.has('pass');
-  const displayTitle = showName ? (meta.title || 'Тест') : ((DB && DB.siteTitle) ? DB.siteTitle : 'Consultant');
+  const nextQuestions = parse(testData.questions || testData.raw || []);
+  if (!nextQuestions.length) {
+    await uiAlert({ title: 'Пустой тест', text: 'В тесте по этой ссылке нет вопросов.', icon: 'warn' });
+    return false;
+  }
+  if (isQuestion && questionNumber > nextQuestions.length) {
+    await uiAlert({ title: 'Ошибка', text: 'Вопрос №' + questionNumber + ' в этом тесте не найден.', icon: 'danger' });
+    return false;
+  }
+
+  const showName = has('name', 'noname', true);
+  const allowPass = has('pass', 'nopass', true);
+  const displayTitle = showName
+    ? (meta.title || 'Тест')
+    : ((DB && DB.siteTitle) ? DB.siteTitle : 'Consultant');
+
+  // Сохраняем базовые настройки один раз, до применения флагов ссылки.
+  if (!LINK_BASE_SETTINGS) LINK_BASE_SETTINGS = { ...state.settings, frozenOrder: null };
+
   CURRENT_TEST_ID = testId;
   CURRENT_TEST_TITLE = displayTitle;
   applyTitles(displayTitle);
-
-  // Сохраняем обычные настройки приложения до применения временных флагов ссылки.
-  if (!LINK_BASE_SETTINGS) LINK_BASE_SETTINGS = { ...state.settings, frozenOrder: null };
-
-  // Если прохождение запрещено, загружаем тест в режиме просмотра.
   READ_ONLY_MODE = !allowPass;
-
-  const testData = await loadTestData(testId);
-  QUESTIONS = parse(testData.questions || testData.raw || []);
+  SINGLE_QUESTION_MODE = isQuestion;
+  QUESTIONS = nextQuestions;
   TOTAL = QUESTIONS.length;
+
   state = {
     favorites: {},
     settings: {
       ...state.settings,
-      shuffleQ: flags.has('shuffle'),
-      shuffleA: flags.has('answers'),
-      showCorrect: flags.has('correct'),
-      frozenOrder: null
+      shuffleQ: has('shuffle', 'noshuffle', false),
+      shuffleA: has('answers', 'noanswers', false),
+      showCorrect: has('correct', 'nocorrect', true),
+      frozenOrder: null,
+      questionLimit: 0,
+      rangeFrom: 1,
+      rangeTo: 0
     },
     session: null
   };
+
   updateStats();
   document.getElementById('sideMaxQ').textContent = TOTAL;
-  if (isQuestion) {
-    const qIndex = questionNumber - 1;
-    if (qIndex < 0 || qIndex >= TOTAL) {
-      await uiAlert({ title: 'Ошибка', text: 'Вопрос по этой ссылке не найден.', icon: 'danger' });
-      return false;
+
+  try {
+    if (isQuestion) {
+      await startSession([questionNumber - 1]);
+      if (state.session) {
+        state.session.pos = 0;
+        renderAllQuestions();
+        document.getElementById('navContainer').classList.add('hidden');
+        document.getElementById('progressContainer').classList.add('hidden');
+      }
+    } else {
+      await startSession();
     }
-    SINGLE_QUESTION_MODE = true;
-    await startSession([qIndex]);
-  } else {
-    SINGLE_QUESTION_MODE = false;
-    await startSession();
+  } catch(e) {
+    console.error('Не удалось открыть тест по ссылке:', e);
+    await uiAlert({ title: 'Ошибка открытия', text: 'Не удалось запустить тест: ' + (e?.message || e), icon: 'danger' });
+    return false;
   }
 
-  if (isQuestion && state.session) {
-    state.session.pos = 0;
-    renderAllQuestions();
-    if (SINGLE_QUESTION_MODE) {
-      document.getElementById('navContainer').classList.add('hidden');
-      document.getElementById('progressContainer').classList.add('hidden');
-    }
+  if (!state.session) {
+    await uiAlert({ title: 'Не удалось открыть тест', text: 'Сессия теста не была создана. Попробуйте открыть ссылку ещё раз.', icon: 'danger' });
+    return false;
   }
-
+  // Сохраняем ссылку только после успешного создания сессии. CloudStorage — в фоне.
+  try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+  cloudSet(ACTIVE_LINK_KEY, startParam).catch(e => console.warn('Не удалось сохранить активную ссылку в Telegram CloudStorage:', e));
   return true;
 }
 
@@ -3049,11 +3095,11 @@ async function handleStartParam() {
   await loadAndRenderHierarchy();
   renderPersonalTests();
   
-  // Сначала восстанавливаем предыдущую сессию, чтобы при входящей ссылке
-  // можно было предупредить пользователя о замене уже открытого теста.
-  const restored = await restoreLastSession();
+  // Сначала восстанавливаем обычную сессию: обработчик новой ссылки должен
+  // видеть реально открытый тест и корректно запросить подтверждение замены.
+  await restoreLastSession();
   const opened = await handleStartParam();
-  if (!opened && !restored && !state.session) renderEmptyState();
+  if (!opened && !state.session) renderEmptyState();
 })();
 </script>
 </body>
