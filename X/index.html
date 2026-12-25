@@ -802,6 +802,7 @@ const CLOUD_CONCURRENCY = 5;
 
 let QUESTIONS = [], TOTAL = 0, CURRENT_TEST_ID = null, CURRENT_TEST_TITLE = null, DB = null;
 let READ_ONLY_MODE = false;
+let SINGLE_QUESTION_MODE = false;
 let importEditId = null;
 let importFocusIndex = null;
 let importSearchQuery = '';
@@ -1495,7 +1496,7 @@ function renderCardAt(idx){
   const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
     <div class="q-header">
-      <div class="q-titles"><div class="q-num">Вопрос ${idx+1} из ${state.session.order.length}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
+      <div class="q-titles"><div class="q-num">${SINGLE_QUESTION_MODE ? `Вопрос ${qIndex+1} из ${TOTAL}` : `Вопрос ${idx+1} из ${state.session.order.length}`}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
       <div class="q-header-actions">
         ${showShareQ ? `<button class="share-q-btn" data-share-q="${qIndex}" title="Поделиться вопросом">${ICON.share}</button>` : ''}
         ${showEdit ? `<button class="edit-btn" data-edit-test="1" data-edit-idx="${idx}" title="Редактировать тест">${ICON.edit}</button>` : ''}
@@ -1507,15 +1508,15 @@ function renderCardAt(idx){
     <div class="opts-list">
       ${opts.map(opt => {
         let cls='opt'; const isSel = selectedArr.includes(opt.originalIdx);
-        if (checked || (READ_ONLY_MODE && state.settings.showCorrect !== false)){ cls+=' disabled'; if (state.settings.showCorrect !== false && (checked || READ_ONLY_MODE)){ if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else if (checked) cls+=' wrong'; } }
+        if (checked || READ_ONLY_MODE){ cls+=' disabled'; if (state.settings.showCorrect !== false && (checked || READ_ONLY_MODE)){ if (q.correctSet.includes(opt.originalIdx)) cls+=' correct'; else if (checked) cls+=' wrong'; } }
         else if (isSel) cls+=' selected';
         return `<button class="${cls}" data-q="${qIndex}" data-orig="${opt.originalIdx}" data-multi="${multi?'1':'0'}" ${(checked || READ_ONLY_MODE)?'disabled':''}><div class="opt-radio">${ICON.check}</div><span>${escapeHtml(opt.text)}</span></button>`;
       }).join('')}
     </div>
-    ${checked && explanation ? explanation : ''}
+    ${(checked || READ_ONLY_MODE) && explanation ? explanation : ''}
     <div class="actions">
       ${!READ_ONLY_MODE && !checked && !state.settings.answerNow ? `<button class="btn check-multi" data-q="${qIndex}">Проверить</button>` : ''}
-      <button class="btn next-btn" data-idx="${idx}">${isLast ? (READ_ONLY_MODE ? 'Вернуться на главную' : 'Завершить') : 'Вперёд '+ICON.arrowRight}</button>
+      <button class="btn next-btn" data-idx="${idx}">${isLast ? ((READ_ONLY_MODE || SINGLE_QUESTION_MODE) ? 'Вернуться на главную' : 'Завершить') : 'Вперёд '+ICON.arrowRight}</button>
     </div>`;
   card.dataset.rendered='1';
   attachEventsForCard(card, qIndex, idx);
@@ -1529,6 +1530,26 @@ function renderAllQuestions(){
   appendCardChunk(CHUNK_SIZE);
   renderCardAt(state.session.pos); renderCardAt(state.session.pos-1); renderCardAt(state.session.pos+1);
   scrollToCard(state.session.pos); startQuestionTimer();
+}
+function returnFromSharedLink(){
+  stopTimer(); stopQuestionTimer();
+  state.session = null;
+  READ_ONLY_MODE = false;
+  SINGLE_QUESTION_MODE = false;
+  CURRENT_TEST_ID = null;
+  CURRENT_TEST_TITLE = null;
+  QUESTIONS = [];
+  TOTAL = 0;
+  try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
+  applyTitles(DB?.siteTitle || null);
+  document.getElementById('progressContainer').classList.add('hidden');
+  document.getElementById('navContainer').classList.add('hidden');
+  document.getElementById('navGrid').innerHTML = '';
+  document.querySelector('.stats-bar')?.classList.remove('hidden');
+  document.getElementById('btnEditCurrentTest').classList.add('hidden');
+  document.getElementById('btnDeleteCurrentTest').classList.add('hidden');
+  document.getElementById('quizArea').innerHTML = '';
+  renderEmptyState();
 }
 function attachEventsForCard(card, qIndex, idx){
   const shareQBtn = card.querySelector('[data-share-q]');
@@ -1608,7 +1629,7 @@ function attachEventsForCard(card, qIndex, idx){
   };
   const nextBtn = card.querySelector('.next-btn');
   if (nextBtn) nextBtn.onclick = async () => {
-    if (READ_ONLY_MODE && idx >= state.session.order.length-1) { location.reload(); return; }
+    if ((READ_ONLY_MODE || SINGLE_QUESTION_MODE) && idx >= state.session.order.length-1) { returnFromSharedLink(); return; }
     const qi = state.session.order[idx];
     const checked = !!state.session.checked?.[qi];
     const current = normalizeSelected(state.session.answers[qi]);
@@ -1620,7 +1641,7 @@ function attachEventsForCard(card, qIndex, idx){
       state.session.pos = idx+1; if (!READ_ONLY_MODE) saveStateSync();
       ensureChunkAround(idx+1); renderCardAt(idx+1); renderCardAt(idx+2); renderCardAt(idx);
       maybeRerenderNav(); scrollToCard(idx+1);
-    } else renderResult();
+    } else if (SINGLE_QUESTION_MODE) { returnFromSharedLink(); } else renderResult();
   };
 }
 function applyAnswerStyles(qIndex){
@@ -1767,6 +1788,7 @@ function renderResult(){
    SESSION
    ============================================================ */
 async function startSession(customOrder = null, restore = false){
+  if (!customOrder) SINGLE_QUESTION_MODE = false;
   if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
   stopTimer(); stopQuestionTimer();
   applyTitles(CURRENT_TEST_TITLE);
@@ -1989,6 +2011,10 @@ let currentShareIsQuestion = false;
 let currentShareQuestionIndex = -1;
 
 function openShareSettingsModal(testId, testTitle, isQuestion = false, qIndex = -1) {
+  if (!testId || testId === 'null' || testId === 'undefined') {
+    uiAlert({ title: 'Не удалось создать ссылку', text: 'Не определён ID теста.', icon: 'warn' });
+    return;
+  }
   currentShareTestId = testId;
   currentShareTestTitle = testTitle || 'Тест';
   currentShareIsQuestion = isQuestion;
@@ -2039,7 +2065,7 @@ document.getElementById('shareConfirmBtn').onclick = () => {
   const showName = document.getElementById('chkShareShowName').checked;
   const allowPass = document.getElementById('chkShareAllowPass').checked;
   const text = currentShareIsQuestion
-    ? `Вопрос: ${(questionText || '').slice(0, 40)}...`
+    ? `${showName ? `«${title}» — ` : ''}Вопрос: ${(questionText || '').slice(0, 40)}...`
     : `${allowPass ? 'Пройди тест' : 'Посмотри тест'}${showName ? ` «${title}»` : ''}:`;
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
@@ -2929,26 +2955,33 @@ async function handleStartParam() {
   };
   updateStats();
   document.getElementById('sideMaxQ').textContent = TOTAL;
-  await startSession();
+  if (isQuestion) {
+    const qIndex = questionNumber - 1;
+    if (qIndex < 0 || qIndex >= TOTAL) {
+      await uiAlert({ title: 'Ошибка', text: 'Вопрос по этой ссылке не найден.', icon: 'danger' });
+      return false;
+    }
+    SINGLE_QUESTION_MODE = true;
+    await startSession([qIndex]);
+  } else {
+    SINGLE_QUESTION_MODE = false;
+    await startSession();
+  }
+
+  if (isQuestion && state.session) {
+    state.session.pos = 0;
+    renderAllQuestions();
+    if (SINGLE_QUESTION_MODE) {
+      document.getElementById('navContainer').classList.add('hidden');
+      document.getElementById('progressContainer').classList.add('hidden');
+    }
+  }
+
   if (READ_ONLY_MODE) {
     const note = document.createElement('div');
     note.className = 'view-only-note';
     note.innerHTML = `${ICON.lock}<span>Просмотр без возможности прохождения</span>`;
     document.getElementById('quizArea').prepend(note);
-  }
-
-  if (isQuestion && state.session) {
-    const qIndex = questionNumber - 1;
-    if (qIndex >= 0 && qIndex < TOTAL) {
-      const position = state.session.order.indexOf(qIndex);
-      if (position >= 0) {
-        state.session.pos = position;
-        renderAllQuestions();
-        scrollToCard(position);
-      }
-    } else {
-      await uiAlert({ title: 'Ошибка', text: 'Вопрос по этой ссылке не найден.', icon: 'danger' });
-    }
   }
   return true;
 }
