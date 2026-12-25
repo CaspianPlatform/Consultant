@@ -2147,7 +2147,7 @@ function shareQuestion(qIndex) {
 async function shareResult(pct, grade, stats, total, testTitle, testId){
   const canvas = document.getElementById('shareCanvas');
   const academic = getTestAcademicInfo(testId);
-  const W = 600, H = 620;
+  const W = 600, H = 760;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
@@ -2168,71 +2168,110 @@ async function shareResult(pct, grade, stats, total, testTitle, testId){
   }
 }
 function drawResultBackground(ctx, W, H){
-  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#141414'; ctx.fillRect(24, 24, W - 48, H - 48);
-  ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(24, 24, W - 48, H - 48);
+  ctx.fillStyle = '#090b10'; ctx.fillRect(0, 0, W, H);
+  const gradient = ctx.createLinearGradient(0, 0, W, H);
+  gradient.addColorStop(0, '#171d29'); gradient.addColorStop(1, '#101319');
+  ctx.fillStyle = gradient; roundRect(ctx, 22, 22, W - 44, H - 44, 24); ctx.fill();
+  ctx.strokeStyle = '#303947'; ctx.lineWidth = 1; roundRect(ctx, 22, 22, W - 44, H - 44, 24); ctx.stroke();
+}
+function wrapCanvasText(ctx, text, maxWidth, maxLines, font){
+  ctx.font = font;
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const lines = []; let line = '';
+  for (const word of words){
+    const test = line ? line + ' ' + word : word;
+    if (line && ctx.measureText(test).width > maxWidth){ lines.push(line); line = word; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines){
+    lines.length = maxLines;
+    let last = lines[maxLines - 1];
+    while (last && ctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+    lines[maxLines - 1] = last.trimEnd() + '…';
+  }
+  return lines;
 }
 function drawResultHeading(ctx, W, testTitle, academic){
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#888'; ctx.font = '600 13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W / 2, 70);
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(String(testTitle || 'Тест').slice(0, 38), W / 2, 105);
-  if (academic){
-    const line = [academic.university, academic.faculty, academic.course].filter(Boolean).join(' · ');
-    if (line){
-      ctx.fillStyle = '#9a9a9a'; ctx.font = '12px system-ui, -apple-system, sans-serif';
-      ctx.fillText(line.length > 78 ? line.slice(0, 75) + '…' : line, W / 2, 137);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#91a0b5'; ctx.font = '700 13px system-ui, -apple-system, sans-serif';
+  ctx.fillText('РЕЗУЛЬТАТ ТЕСТА', W / 2, 72);
+
+  const titleFont = '700 25px system-ui, -apple-system, sans-serif';
+  const titleLines = wrapCanvasText(ctx, testTitle || 'Тест', W - 104, 3, titleFont);
+  ctx.font = titleFont; ctx.fillStyle = '#f4f6fa';
+  titleLines.forEach((line, i) => ctx.fillText(line, W / 2, 119 + i * 32));
+
+  const academicItems = academic ? [
+    academic.university && 'ВУЗ: ' + academic.university,
+    academic.faculty && 'Факультет: ' + academic.faculty,
+    academic.course && 'Курс: ' + academic.course
+  ].filter(Boolean) : [];
+  if (academicItems.length){
+    const font = '12px system-ui, -apple-system, sans-serif';
+    const lines = [];
+    academicItems.forEach(item => lines.push(...wrapCanvasText(ctx, item, W - 112, 2, font)));
+    const visible = lines.slice(0, 4);
+    if (lines.length > 4){
+      let last = visible[3];
+      while (last && ctx.measureText(last + '…').width > W - 112) last = last.slice(0, -1);
+      visible[3] = last.trimEnd() + '…';
     }
+    ctx.font = font; ctx.fillStyle = '#9aa6b7';
+    visible.forEach((line, i) => ctx.fillText(line, W / 2, 230 + i * 19));
   }
 }
 function drawResultScore(ctx, W, pct, grade){
-  const color = pct >= 75 ? '#2ecc71' : pct >= 50 ? '#f1c40f' : '#e74c3c';
+  const color = pct >= 75 ? '#35c98a' : pct >= 50 ? '#f0bd4f' : '#f07171';
   ctx.textAlign = 'center';
-  ctx.fillStyle = color; ctx.font = 'bold 120px system-ui, -apple-system, sans-serif';
-  ctx.fillText(String(grade), W / 2, 270);
-  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText(pct + '% правильных', W / 2, 312);
-  const barW = 360, barX = (W - barW) / 2;
-  ctx.fillStyle = '#333'; ctx.fillRect(barX, 337, barW, 6);
-  ctx.fillStyle = color; ctx.fillRect(barX, 337, barW * (pct / 100), 6);
+  ctx.fillStyle = color; ctx.font = '700 112px system-ui, -apple-system, sans-serif';
+  ctx.fillText(String(grade), W / 2, 414);
+  ctx.fillStyle = '#e8edf5'; ctx.font = '600 25px system-ui, -apple-system, sans-serif';
+  ctx.fillText(String(pct) + '% правильных ответов', W / 2, 456);
+  const barW = 380, barX = (W - barW) / 2;
+  ctx.fillStyle = '#303846'; roundRect(ctx, barX, 480, barW, 8, 4); ctx.fill();
+  ctx.fillStyle = color; roundRect(ctx, barX, 480, barW * Math.max(0, Math.min(100, Number(pct) || 0)) / 100, 8, 4); ctx.fill();
 }
 function drawResultStats(ctx, W, stats, total){
   const columns = [
-    { label: 'Верно', value: stats.good, color: '#2ecc71' },
-    { label: 'Неверно', value: stats.bad, color: '#e74c3c' },
-    { label: 'Всего', value: total, color: '#e8e8e8' },
-    { label: 'Время', value: fmtTime(timeRemaining), color: '#e8e8e8' }
+    { label: 'Верно', value: stats.good, color: '#35c98a' },
+    { label: 'Неверно', value: stats.bad, color: '#f07171' },
+    { label: 'Всего', value: total, color: '#e8edf5' },
+    { label: 'Время', value: fmtTime(timeRemaining), color: '#e8edf5' }
   ];
+  const cardW = 120, cardH = 68, gap = 12;
+  const totalW = cardW * 4 + gap * 3, startX = (W - totalW) / 2;
   columns.forEach((item, index) => {
-    const x = (W / 4) * index + W / 8;
+    const x = startX + index * (cardW + gap), y = 535;
+    ctx.fillStyle = '#202734'; roundRect(ctx, x, y, cardW, cardH, 12); ctx.fill();
     ctx.textAlign = 'center'; ctx.fillStyle = item.color;
-    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(String(item.value), x, 390);
-    ctx.fillStyle = '#888'; ctx.font = '11px system-ui, -apple-system, sans-serif';
-    ctx.fillText(item.label, x, 408);
+    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(item.value), x + cardW / 2, y + 29);
+    ctx.fillStyle = '#9aa6b7'; ctx.font = '11px system-ui, -apple-system, sans-serif';
+    ctx.fillText(item.label, x + cardW / 2, y + 49);
   });
 }
 async function drawResultUser(ctx, H){
   const name = getUserDisplayName();
   const date = getCurrentDateStr();
-  const x = 48, y = H - 130, width = 504, height = 76, size = 48;
-  ctx.fillStyle = '#1f1f1f'; ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
-  roundRect(ctx, x, y, width, height, 12); ctx.fill(); ctx.stroke();
+  const x = 48, y = H - 126, width = 504, height = 76, size = 48;
+  ctx.fillStyle = '#202734'; ctx.strokeStyle = '#354052'; ctx.lineWidth = 1;
+  roundRect(ctx, x, y, width, height, 14); ctx.fill(); ctx.stroke();
 
   const avatarX = x + 16, avatarY = y + (height - size) / 2;
   let avatar = null;
-  try { avatar = await loadCanvasSafeImage(getUserAvatarUrl()); } catch (error) {
-    // Если Telegram не отдаёт CORS-доступ к фото, используем инициалы, не загрязняя Canvas.
-  }
+  try { avatar = await loadCanvasSafeImage(getUserAvatarUrl()); } catch (error) {}
   if (avatar) drawCircularImage(ctx, avatar, avatarX, avatarY, size);
   else drawInitialAvatar(ctx, avatarX, avatarY, size, (name || 'П')[0].toUpperCase());
 
-  ctx.textAlign = 'left'; ctx.fillStyle = '#e8e8e8';
-  ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
-  ctx.fillText(name, avatarX + size + 14, y + 32);
-  ctx.fillStyle = '#888'; ctx.font = '13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Дата: ' + date, avatarX + size + 14, y + 52);
+  const textX = avatarX + size + 14, maxWidth = x + width - textX - 18;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f0f3f8';
+  const nameFont = '700 16px system-ui, -apple-system, sans-serif';
+  const nameLines = wrapCanvasText(ctx, name, maxWidth, 1, nameFont);
+  ctx.font = nameFont; ctx.fillText(nameLines[0] || 'Пользователь', textX, y + 32);
+  ctx.fillStyle = '#9aa6b7'; ctx.font = '12px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Дата прохождения: ' + date, textX, y + 53);
 }
 function drawCircularImage(ctx, image, x, y, size){
   ctx.save();
