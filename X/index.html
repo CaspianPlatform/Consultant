@@ -795,6 +795,7 @@ const PERSONAL_TESTS_KEY = 'x7f9_personal_tests_v1';
 const CACHE_PREFIX = 'x7f9_cache_';
 const IMPORT_DRAFT_KEY = 'x7f9_import_draft_v1';
 const ACTIVE_LINK_KEY = 'x7f9_active_link_v1';
+const LINK_MODE_KEY = 'x7f9_link_mode_v1';
 const CHUNK_SIZE = 500;
 const NAV_WINDOW = 50;
 const FETCH_TIMEOUT = 15000;
@@ -1150,6 +1151,7 @@ function saveStateLight(){
       testId: CURRENT_TEST_ID,
       favorites: state.favorites,
       settings: state.settings,
+      linkMode: (localStorage.getItem(ACTIVE_LINK_KEY) ? { readOnly: READ_ONLY_MODE, singleQuestion: SINGLE_QUESTION_MODE, baseSettings: LINK_BASE_SETTINGS } : null),
       session: state.session ? {
         pos: state.session.pos,
         answers: state.session.answers,
@@ -1171,9 +1173,10 @@ function saveSessionMeta(){
   } catch(e){}
 }
 let _cloudTimer = null;
-function flushSaveNow(){
+function flushSaveNow(immediateCloud = false){
   saveSessionMeta(); saveStateImmediate();
   if (_cloudTimer) clearTimeout(_cloudTimer);
+  if (immediateCloud) { _cloudTimer = null; syncAllToCloud(); return; }
   _cloudTimer = setTimeout(() => { _cloudTimer = null; syncAllToCloud(); }, 500);
 }
 
@@ -1544,8 +1547,8 @@ function returnFromSharedLink(){
   QUESTIONS = [];
   TOTAL = 0;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
-  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
-  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); localStorage.removeItem(LINK_MODE_KEY); } catch(e){}
+  Promise.all([cloudRemove(ACTIVE_LINK_KEY), cloudRemove(LINK_MODE_KEY)]).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
   LINK_BASE_SETTINGS = null;
   applyTitles(DB?.siteTitle || null);
   document.getElementById('progressContainer').classList.add('hidden');
@@ -1728,8 +1731,8 @@ function renderResult(){
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
-  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
-  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); localStorage.removeItem(LINK_MODE_KEY); } catch(e){}
+  Promise.all([cloudRemove(ACTIVE_LINK_KEY), cloudRemove(LINK_MODE_KEY)]).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
   LINK_BASE_SETTINGS = null;
   applyTitles(null);
   document.getElementById('progressContainer').classList.add('hidden');
@@ -1797,7 +1800,7 @@ function renderResult(){
    SESSION
    ============================================================ */
 async function startSession(customOrder = null, restore = false){
-  if (!customOrder) SINGLE_QUESTION_MODE = false;
+  if (!customOrder && !restore) SINGLE_QUESTION_MODE = false;
   if (!QUESTIONS.length){ uiAlert({ title:'Нет вопросов', text:'Сначала выберите тест.', icon:'info' }); return; }
   stopTimer(); stopQuestionTimer();
   applyTitles(CURRENT_TEST_TITLE);
@@ -2388,24 +2391,24 @@ function renderEmptyState(){
   el.querySelectorAll('[data-cache-id]').forEach(item => {
     item.onclick = async () => {
       const id = item.dataset.cacheId;
+      if (state.session) {
+        const ok = await uiConfirm({ title:'Открыть другой тест?', text:'Текущая сессия будет закрыта. Её сохранённый прогресс останется доступен.', icon:'warn', okText:'Открыть', cancelText:'Остаться' });
+        if (!ok) return;
+      }
       try {
         const data = await loadTestData(id);
-        try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e) {}
-      try { await cloudRemove(ACTIVE_LINK_KEY); } catch(e) {}
-        try { await cloudRemove(ACTIVE_LINK_KEY); } catch(e) {}
-        LINK_BASE_SETTINGS = null;
-        READ_ONLY_MODE = false;
-        SINGLE_QUESTION_MODE = false;
-        CURRENT_TEST_ID = id;
-        CURRENT_TEST_TITLE = data.title || id;
-        applyTitles(CURRENT_TEST_TITLE);
-        QUESTIONS = parse(data.questions || data.raw || []);
-        TOTAL = QUESTIONS.length;
-        state = { favorites: {}, settings: state.settings, session: null };
-        updateStats();
-        document.getElementById('sideMaxQ').textContent = TOTAL;
+        const nextQuestions = parse(data.questions || data.raw || []);
+        if (!nextQuestions.length) throw new Error('В тесте нет вопросов.');
+        const normalSettings = { ...state.settings, frozenOrder:null, questionLimit:0, rangeFrom:1, rangeTo:0 };
+        try { localStorage.removeItem(ACTIVE_LINK_KEY); localStorage.removeItem(LINK_MODE_KEY); } catch(e) {}
+        await Promise.all([cloudRemove(ACTIVE_LINK_KEY), cloudRemove(LINK_MODE_KEY)]);
+        LINK_BASE_SETTINGS = null; READ_ONLY_MODE = false; SINGLE_QUESTION_MODE = false;
+        CURRENT_TEST_ID = id; CURRENT_TEST_TITLE = data.title || id;
+        applyTitles(CURRENT_TEST_TITLE); QUESTIONS = nextQuestions; TOTAL = QUESTIONS.length;
+        state = { favorites: {}, settings: normalSettings, session: null };
+        updateStats(); document.getElementById('sideMaxQ').textContent = TOTAL;
         await startSession();
-      } catch(e){ uiAlert({ title:'Ошибка', text: e.message, icon:'danger' }); }
+      } catch(e){ await uiAlert({ title:'Ошибка', text: e.message, icon:'danger' }); }
     };
   });
 }
@@ -2720,15 +2723,13 @@ selSubject.onchange = () => {
         const ok = await uiConfirm({ title: isSameTest?'Начать тест заново?':'Открыть другой тест?', text:'Текущий прогресс будет сохранён.', icon:'warn', okText:'Начать', cancelText:'Отмена' });
         if (!ok) return;
       }
-      localStorage.removeItem(SESSION_PREFIX+tid);
-      localStorage.removeItem(SESSION_PREFIX+tid+META_SUFFIX);
       let testData;
       try { testData = await loadTestData(tid); }
       catch(e){ await uiAlert({ title:'Ошибка', text:'Не удалось загрузить тест: '+e.message, icon:'danger' }); return; }
       // Обычный выбор из базы завершает режим ссылки: удаляем сохранённый deep-link,
       // чтобы он не восстановился при следующем запуске Mini App.
-      try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e) {}
-      cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+      try { localStorage.removeItem(ACTIVE_LINK_KEY); localStorage.removeItem(LINK_MODE_KEY); } catch(e) {}
+      await Promise.all([cloudRemove(ACTIVE_LINK_KEY), cloudRemove(LINK_MODE_KEY)]);
       LINK_BASE_SETTINGS = null;
       // Обычный выбор из базы не должен наследовать ограничения и флаги общей ссылки.
       READ_ONLY_MODE = false;
@@ -2807,6 +2808,12 @@ async function restoreLastSession(){
     const s = JSON.parse(raw);
     state.favorites = s.favorites || {};
     if (s.settings) state.settings = { ...state.settings, ...s.settings };
+    const savedLink = (() => { try { return localStorage.getItem(ACTIVE_LINK_KEY); } catch(e) { return null; } })();
+    let linkMode = s.linkMode || null;
+    if (!linkMode && savedLink) { try { linkMode = JSON.parse(localStorage.getItem(LINK_MODE_KEY) || 'null'); } catch(e) {} }
+    READ_ONLY_MODE = !!(savedLink && linkMode?.readOnly);
+    SINGLE_QUESTION_MODE = !!(savedLink && linkMode?.singleQuestion);
+    LINK_BASE_SETTINGS = savedLink && linkMode?.baseSettings ? linkMode.baseSettings : null;
     if (!s.session){ applyTitles(null); CURRENT_TEST_ID = null; CURRENT_TEST_TITLE = null; try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){} return false; }
     const metaRaw = localStorage.getItem(getSaveKey()+META_SUFFIX);
     const metaSession = metaRaw ? JSON.parse(metaRaw) : null;
@@ -2910,8 +2917,8 @@ document.getElementById('btnDeleteCurrentTest').onclick = async () => {
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
-  try { localStorage.removeItem(ACTIVE_LINK_KEY); } catch(e){}
-  cloudRemove(ACTIVE_LINK_KEY).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
+  try { localStorage.removeItem(ACTIVE_LINK_KEY); localStorage.removeItem(LINK_MODE_KEY); } catch(e){}
+  Promise.all([cloudRemove(ACTIVE_LINK_KEY), cloudRemove(LINK_MODE_KEY)]).catch(e => console.warn('Не удалось очистить активную ссылку:', e));
   LINK_BASE_SETTINGS = null;
   applyTitles(null);
   document.getElementById('btnEditCurrentTest').classList.add('hidden');
@@ -2936,8 +2943,8 @@ if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('s
 /* ============================================================
    LIFECYCLE
    ============================================================ */
-window.addEventListener('pagehide', flushSaveNow);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState==='hidden') flushSaveNow(); });
+window.addEventListener('pagehide', () => flushSaveNow(true));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='hidden') flushSaveNow(true); });
 
 /* ============================================================
    HANDLE START PARAM
@@ -2954,6 +2961,13 @@ async function handleStartParam() {
     }
   }
   if (!startParam) return false;
+  if (!telegramStartParam) {
+    try { localStorage.setItem(ACTIVE_LINK_KEY, String(startParam)); } catch(e) {}
+    try {
+      let cloudMode = await cloudGet(LINK_MODE_KEY);
+      if (cloudMode) { localStorage.setItem(LINK_MODE_KEY, cloudMode); }
+    } catch(e) {}
+  }
 
   // Разбираем Telegram-safe формат: ID[_номерВопроса]_name_pass_shuffle_answers_correct
   const parts = String(startParam).split('_');
@@ -2976,11 +2990,11 @@ async function handleStartParam() {
     return false;
   }
 
-  // Не перезапускаем уже восстановленный обычный тест по той же сохранённой
-  // ссылке при повторном открытии Mini App: иначе теряется текущий прогресс.
-  const restoredSameFullTest = !telegramStartParam && !isQuestion &&
-    has('pass', 'nopass', true) && state.session && CURRENT_TEST_ID === testId;
-  if (restoredSameFullTest) return true;
+  // Точная повторная ссылка не должна перезапускать сессию и сбрасывать прогресс.
+  let savedActiveLink = null;
+  try { savedActiveLink = localStorage.getItem(ACTIVE_LINK_KEY); } catch(e) {}
+  const sameActiveLink = !!(state.session && CURRENT_TEST_ID === testId && savedActiveLink === String(startParam));
+  if (sameActiveLink) return true;
 
   if (!DB) DB = await loadDatabase();
   const meta = DB.tests?.[testId];
@@ -2990,7 +3004,7 @@ async function handleStartParam() {
   }
 
   // Предупреждаем только при замене действительно открытого другого теста.
-  if (state.session && CURRENT_TEST_ID && CURRENT_TEST_ID !== testId) {
+  if (state.session) {
     const confirmed = await uiConfirm({
       title: 'Открыть другой тест?',
       text: 'Сейчас у вас уже открыт тест. Если продолжить, текущий тест будет закрыт и заменён новым.',
@@ -3080,8 +3094,12 @@ async function handleStartParam() {
     return false;
   }
   // Сохраняем ссылку только после успешного создания сессии. CloudStorage — в фоне.
-  try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+  const linkModeSnapshot = JSON.stringify({ readOnly: READ_ONLY_MODE, singleQuestion: SINGLE_QUESTION_MODE, baseSettings: LINK_BASE_SETTINGS });
+  try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); localStorage.setItem(LINK_MODE_KEY, linkModeSnapshot); } catch(e) {}
+  // Сохраняем read-only и single-question сессии тоже: иначе их нельзя восстановить после закрытия Mini App.
+  saveSessionMeta(); saveStateImmediate();
   cloudSet(ACTIVE_LINK_KEY, startParam).catch(e => console.warn('Не удалось сохранить активную ссылку в Telegram CloudStorage:', e));
+  cloudSet(LINK_MODE_KEY, linkModeSnapshot).catch(e => console.warn('Не удалось сохранить режим ссылки в Telegram CloudStorage:', e));
   return true;
 }
 
