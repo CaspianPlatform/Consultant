@@ -142,7 +142,7 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .opt.selected .opt-radio{border-color:var(--accent); background:var(--accent); color:var(--white);}
 .opt.correct .opt-radio{border-color:var(--good); background:var(--good); color:var(--white);}
 .opt.wrong .opt-radio{border-color:var(--bad); background:var(--bad); color:var(--white);}
-.view-only-note{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--panel2);color:var(--muted);font-size:13px;font-weight:600;}.view-only-note svg{width:18px;height:18px;flex-shrink:0;color:var(--warn);}
+.view-only-note{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:10px 12px;margin:0 0 14px;width:100%;max-width:100%;box-sizing:border-box;flex:0 0 auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--panel2);color:var(--muted);font-size:13px;font-weight:600;line-height:1.4;}.view-only-note svg{width:18px;height:18px;flex-shrink:0;color:var(--warn);}
 .explanation-box{background:rgba(74,158,255,.08); border:1px solid rgba(74,158,255,.3); border-radius:var(--radius-sm); padding:10px 12px; margin:10px 0; font-size:13px; line-height:1.5; color:var(--text);}
 .explanation-box b{color:var(--accent); display:block; margin-bottom:4px; font-size:11px; text-transform:uppercase; letter-spacing:.5px;}
 .actions{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;}
@@ -1495,6 +1495,7 @@ function renderCardAt(idx){
   const showEdit = isPersonalTest(CURRENT_TEST_ID);
   const showShareQ = !isPersonalTest(CURRENT_TEST_ID);
   card.innerHTML = `
+    ${READ_ONLY_MODE ? `<div class="view-only-note">${ICON.lock}<span>Просмотр без возможности прохождения</span></div>` : ''}
     <div class="q-header">
       <div class="q-titles"><div class="q-num">${SINGLE_QUESTION_MODE ? `Вопрос ${qIndex+1} из ${TOTAL}` : `Вопрос ${idx+1} из ${state.session.order.length}`}</div><div class="q-orig">Оригинал: №${qIndex+1}</div></div>
       <div class="q-header-actions">
@@ -2977,12 +2978,6 @@ async function handleStartParam() {
     }
   }
 
-  if (READ_ONLY_MODE) {
-    const note = document.createElement('div');
-    note.className = 'view-only-note';
-    note.innerHTML = `${ICON.lock}<span>Просмотр без возможности прохождения</span>`;
-    document.getElementById('quizArea').prepend(note);
-  }
   return true;
 }
 
