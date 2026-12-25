@@ -2929,22 +2929,12 @@ async function handleStartParam() {
   const telegramStartParam = tg?.initDataUnsafe?.start_param;
   let startParam = telegramStartParam || null;
 
-  // Сохраняем активную ссылку одновременно локально и в Telegram CloudStorage.
-  // При повторном запуске приоритет у Telegram CloudStorage, затем используется localStorage.
-  if (telegramStartParam) {
-    try { localStorage.setItem(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {}
-    try { await cloudSet(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {
-      console.warn('Не удалось сохранить ссылку в Telegram CloudStorage:', e);
-    }
-  } else {
+  // Если Telegram не передал новую ссылку, восстанавливаем ранее сохранённую.
+  // Для новой ссылки запись в хранилища выполняется только после подтверждения перехода.
+  if (!telegramStartParam) {
     try { startParam = await cloudGet(ACTIVE_LINK_KEY); } catch(e) { startParam = null; }
     if (!startParam) {
       try { startParam = localStorage.getItem(ACTIVE_LINK_KEY); } catch(e) { startParam = null; }
-      if (startParam) {
-        try { await cloudSet(ACTIVE_LINK_KEY, startParam); } catch(e) {}
-      }
-    } else {
-      try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
     }
   }
   if (!startParam) return false;
@@ -2968,6 +2958,31 @@ async function handleStartParam() {
   if (!meta) {
     await uiAlert({ title: 'Ошибка', text: 'Тест не найден в базе.', icon: 'danger' });
     return false;
+  }
+
+  // Если уже открыт другой тест, сначала спрашиваем разрешение на замену.
+  // При отказе текущая сессия и сохранённая активная ссылка не изменяются.
+  if (state.session && CURRENT_TEST_ID && CURRENT_TEST_ID !== testId) {
+    const confirmed = await uiConfirm({
+      title: 'Открыть другой тест?',
+      text: 'Сейчас у вас уже открыт тест. Если продолжить, текущий тест будет закрыт и заменён новым.',
+      icon: 'warn',
+      okText: 'Открыть тест',
+      cancelText: 'Остаться'
+    });
+    if (!confirmed) return true;
+  }
+
+  // Новую Telegram-ссылку сохраняем только после подтверждения перехода.
+  if (telegramStartParam) {
+    try { localStorage.setItem(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {}
+    try { await cloudSet(ACTIVE_LINK_KEY, telegramStartParam); } catch(e) {
+      console.warn('Не удалось сохранить ссылку в Telegram CloudStorage:', e);
+    }
+  } else {
+    // Синхронизируем найденную ссылку между двумя хранилищами.
+    try { localStorage.setItem(ACTIVE_LINK_KEY, startParam); } catch(e) {}
+    try { await cloudSet(ACTIVE_LINK_KEY, startParam); } catch(e) {}
   }
 
   const showName = flags.has('name');
@@ -3034,11 +3049,11 @@ async function handleStartParam() {
   await loadAndRenderHierarchy();
   renderPersonalTests();
   
+  // Сначала восстанавливаем предыдущую сессию, чтобы при входящей ссылке
+  // можно было предупредить пользователя о замене уже открытого теста.
+  const restored = await restoreLastSession();
   const opened = await handleStartParam();
-  if (!opened) {
-    await restoreLastSession();
-    if (!state.session) renderEmptyState();
-  }
+  if (!opened && !restored && !state.session) renderEmptyState();
 })();
 </script>
 </body>
