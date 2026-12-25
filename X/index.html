@@ -1995,7 +1995,9 @@ function updateSharePreview() {
   const prefix = currentShareIsQuestion
     ? `${currentShareTestId}:${currentShareQuestionIndex + 1}`
     : `${currentShareTestId}`;
-  const startParam = [prefix, ...flags].join(':');
+  // Telegram startapp допускает только A-Z, a-z, 0-9, '_' и '-'.
+  // Поэтому используем '_' как разделитель вместо запрещённого двоеточия.
+  const startParam = [prefix, ...flags].join('_');
   const url = `https://t.me/ConsultantCloudbot/link?startapp=${encodeURIComponent(startParam)}`;
   document.getElementById('sharePreviewLink').textContent = url;
   return { url, title: currentShareTestTitle || 'Тест' };
@@ -2008,7 +2010,11 @@ document.getElementById('shareModal').addEventListener('click', e => { if (e.tar
 document.getElementById('shareConfirmBtn').onclick = () => {
   const { url, title } = updateSharePreview();
   const questionText = QUESTIONS[currentShareQuestionIndex]?.q;
-  const text = currentShareIsQuestion ? `Вопрос: ${(questionText || '').slice(0, 40)}...` : `Пройди тест «${title}»: `;
+  const showName = document.getElementById('chkShareShowName').checked;
+  const allowPass = document.getElementById('chkShareAllowPass').checked;
+  const text = currentShareIsQuestion
+    ? `Вопрос: ${(questionText || '').slice(0, 40)}...`
+    : `${allowPass ? 'Пройди тест' : 'Посмотри тест'}${showName ? ` «${title}»` : ''}:`;
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
   } else {
@@ -2846,7 +2852,8 @@ async function handleStartParam() {
   const startParam = tg?.initDataUnsafe?.start_param;
   if (!startParam) return false;
 
-  const parts = startParam.split(':');
+  // Формат Telegram-safe: ID[_номерВопроса]_name_pass_shuffle_answers_correct
+  const parts = startParam.split('_');
   const testId = parts[0];
   const hasQuestionNumber = /^\d+$/.test(parts[1] || '');
   const isQuestion = hasQuestionNumber;
