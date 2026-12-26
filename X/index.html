@@ -79,11 +79,11 @@ header{
 .stats-row b.good{color:var(--good);}
 .stats-row b.bad{color:var(--bad);}
 .timer-badge{
-  background:#292929; color:#fff; padding:4px 7px; border-radius:8px;
+  background:#292929; color:var(--bad); padding:4px 7px; border-radius:8px;
   font-weight:600; font-variant-numeric:tabular-nums; display:flex;
   align-items:center; gap:4px; font-size:11.5px; border:1px solid #383838;
 }
-.timer-badge svg{width:12px; height:12px; color:#bdbdbd; flex-shrink:0;}
+.timer-badge svg{width:12px; height:12px; color:var(--bad); flex-shrink:0;}
 .timer-badge.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .progress-bar-bg{height:3px; background:var(--border); border-radius:2px; overflow:hidden;}
 .progress-bar-fill{height:100%; background:var(--accent); width:0%; transition:.3s;}
@@ -1487,7 +1487,7 @@ function renderNavGrid(){
     grid.addEventListener('click', e => {
       const btn = e.target.closest('.nav-btn'); if (!btn || !state.session) return;
       const i = Number(btn.dataset.idx); if (!Number.isFinite(i)) return;
-      state.session.pos = i; if (!READ_ONLY_MODE) saveStateSync(); updateNavButtonCurrent(); scrollToCard(i);
+      state.session.pos = i; if (!READ_ONLY_MODE) saveStateSync(); updateNavButtonCurrent(); scrollToCard(i); startQuestionTimer();
     });
   }
 }
@@ -1587,7 +1587,7 @@ function renderCardAt(idx){
         ${READ_ONLY_MODE ? '' : `<button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button><button class="finish-btn" data-finish="1">${ICON.close}</button>`}
       </div>
     </div>
-    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer-${qIndex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
+    ${hasQuestionTimer ? `<div class="question-timer" id="questionTimer-${qIndex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
     <div class="q-text">${escapeHtml(q.q)}</div>
     <div class="opts-list">
       ${opts.map(opt => {
@@ -1750,7 +1750,7 @@ function attachEventsForCard(card, qIndex, idx){
     if (idx < state.session.order.length-1){
       state.session.pos = idx+1; if (!READ_ONLY_MODE) saveStateSync();
       ensureChunkAround(idx+1); renderCardAt(idx+1); renderCardAt(idx+2); renderCardAt(idx);
-      maybeRerenderNav(); scrollToCard(idx+1);
+      maybeRerenderNav(); scrollToCard(idx+1); startQuestionTimer();
     } else if (SINGLE_QUESTION_MODE) { returnFromSharedLink(); } else renderResult();
   };
 }
