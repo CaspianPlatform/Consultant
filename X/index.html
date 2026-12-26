@@ -261,6 +261,15 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 
 .result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
 .result .grade{font-size:56px; font-weight:800; color:var(--text); margin:8px 0;}
+.result .grade.grade-2{color:var(--bad);}
+.result .grade.grade-3{color:var(--text);}
+.result .grade.grade-4,.result .grade.grade-5{color:var(--good);}
+.result-actions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:16px;}
+.result-actions .btn{min-width:0; min-height:58px; padding:11px 10px; flex:none; flex-direction:column; gap:5px; line-height:1.2; text-align:center;}
+.result-actions .btn-primary,.result-actions .btn-share{grid-column:1 / -1; flex-direction:row; min-height:50px;}
+.result-actions .action-count{display:inline-flex; align-items:center; justify-content:center; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.09); color:var(--muted); font-size:11px; font-weight:600; line-height:1.2;}
+.result-actions .btn-primary .action-count{display:none;}
+@media(max-width:360px){.result-actions{gap:6px}.result-actions .btn{font-size:12px;padding:10px 7px}}
 .result .pct{font-size:18px; color:var(--muted); margin-bottom:20px;}
 .result-stats{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;}
 .result-stats div{background:var(--panel2); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--text);}
@@ -1811,7 +1820,7 @@ function renderResult(){
     : fallbackElapsedMs;
   LAST_RESULT_STATS = { answered:stats.answered, good:stats.good, bad:stats.bad, total:stats.total };
   const statsBar = document.querySelector('.stats-bar');
-  if (statsBar) statsBar.classList.toggle('hidden', READ_ONLY_MODE);
+  if (statsBar) statsBar.classList.add('hidden');
   document.getElementById('timerText').textContent = fmtTime(Math.floor(elapsedMs / 1000));
   document.getElementById('timerDisplay').classList.remove('warn');
   appendHistory({
@@ -1839,18 +1848,18 @@ function renderResult(){
   area.innerHTML = `
     <div class="result">
       <div style="font-size:15px;color:var(--muted)">Тест завершён</div>
-      <div class="grade">${grade}</div><div class="pct">${pct}% правильных</div>
+      <div class="grade grade-${grade}">${grade}</div><div class="pct">${pct}% правильных</div>
       <div class="result-stats">
         <div>Верно: <b style="color:var(--good)">${stats.good}</b></div>
         <div>Неверно: <b style="color:var(--bad)">${stats.bad}</b></div>
         <div>Пропущено: <b>${skipped}</b></div>
         <div>Время: <b>${fmtTime(timeRemaining)}</b></div>
       </div>
-      <div class="actions" style="justify-content:center;flex-wrap:wrap">
-        <button class="btn" id="resRestart">Пройти заново</button>
-        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">Повторить ошибки (${stats.bad})</button>`:''}
-        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">Повторить пропущенные (${skipped})</button>`:''}
-        <button class="btn btn-dark" id="resShare">${ICON.share} Поделиться</button>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="resRestart">${ICON.refresh} Пройти заново</button>
+        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">${ICON.refresh} Повторить ошибки<span class="action-count">${stats.bad} вопросов</span></button>`:''}
+        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">${ICON.book} Повторить пропущенные<span class="action-count">${skipped} вопросов</span></button>`:''}
+        <button class="btn btn-dark btn-share" id="resShare">${ICON.share} Поделиться результатом</button>
       </div>
     </div>`;
   const restoreFinishedTestContext = () => {
