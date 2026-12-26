@@ -79,7 +79,7 @@ header{
 .stats-row b.good{color:var(--good);}
 .stats-row b.bad{color:var(--bad);}
 .timer-badge{
-  background:#292929; color:var(--bad); padding:4px 7px; border-radius:8px;
+  background:#292929; color:#fff; padding:4px 7px; border-radius:8px;
   font-weight:600; font-variant-numeric:tabular-nums; display:flex;
   align-items:center; gap:4px; font-size:11.5px; border:1px solid #383838;
 }
@@ -138,9 +138,10 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .finish-btn:hover{color:var(--bad);}
 .edit-btn:hover,.share-q-btn:hover{color:var(--accent);}
 .star-btn svg,.finish-btn svg,.edit-btn svg,.share-q-btn svg{width:22px; height:22px;}
-.question-timer{display:none; align-items:center; gap:4px; background:#292929; border:1px solid #383838; padding:4px 7px; border-radius:8px; font-size:11.5px; font-variant-numeric:tabular-nums; color:var(--bad); width:max-content; margin-bottom:12px; font-weight:600;}
-.question-timer svg{width:12px; height:12px; color:var(--bad); flex-shrink:0;}
+.question-timer{display:none; align-items:center; gap:4px; background:#292929; border:1px solid #383838; padding:4px 7px; border-radius:8px; font-size:11.5px; font-variant-numeric:tabular-nums; color:#fff; width:max-content; margin-bottom:12px; font-weight:600;}
+.question-timer svg{width:12px; height:12px; color:#bdbdbd; flex-shrink:0;}
 .question-timer.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
+.question-timer.warn svg{color:var(--bad);}
 .q-text{font-size:16px; margin-bottom:16px; line-height:1.4; color:var(--text); font-weight:500; overflow-wrap:anywhere;}
 .opt{display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:12px 14px; border-radius:var(--radius-sm); margin-bottom:8px; cursor:pointer; font-size:14px; transition:.15s; overflow-wrap:anywhere;}
 .opt:hover:not(.disabled){border-color:var(--muted);}
@@ -1792,7 +1793,7 @@ function startQuestionTimer(){
     if (el) {
       el.style.display = 'flex';
       el.querySelector('span').textContent = remaining + ' сек';
-      el.classList.toggle('warn', remaining <= 5);
+      el.classList.toggle('warn', remaining <= 15);
     }
     if (activeQuestionTimerQi === qi) stopQuestionTimer();
     return;
@@ -1833,7 +1834,7 @@ function stopQuestionTimer(){
 function updateQuestionTimerUI(qi){
   const el = document.getElementById('questionTimer-'+qi); if (!el) return;
   el.querySelector('span').textContent = Math.max(0, questionTimeLeft) + ' сек';
-  el.classList.toggle('warn', questionTimeLeft <= 5);
+  el.classList.toggle('warn', questionTimeLeft <= 15);
 }
 function autoFailQuestion(qi){
   if (!state.session || state.session.checked?.[qi]) return;
