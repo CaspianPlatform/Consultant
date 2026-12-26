@@ -248,6 +248,19 @@
       "title": "Зачет: без длинных ответов и ответов в скобках (копия)",
       "questionCount": 124,
       "bytes": 81265
+    },
+    "eb9FaB4Fs6Xeq": {
+      "repo": "ConsultantCloud/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/c40b78afc6ac.json",
+      "parts": null,
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/c40b78afc6ac.json": 81265
+      },
+      "title": "Зачет: без длинных ответов и ответов в скобках (копия)",
+      "questionCount": 124,
+      "bytes": 81265
     }
   },
   "rawBranch": "main",
