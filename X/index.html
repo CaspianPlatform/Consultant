@@ -268,12 +268,13 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .result-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin:0 auto 14px; padding:12px 4px; max-width:440px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); text-align:left; font-size:14px;}
 .result-stats div{display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0; color:var(--muted);}
 .result-stats b{color:var(--text); font-size:15px; font-weight:700; white-space:nowrap;}
-.result-actions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px;}
+.result-actions{display:flex; flex-direction:column; gap:8px; margin-top:12px;}
 .result-actions .btn{min-width:0; min-height:48px; padding:10px 12px; flex:none; flex-direction:row; justify-content:center; align-items:center; gap:8px; line-height:1.15; text-align:center; font-size:14px;}
-.result-actions .btn-primary,.result-actions .btn-share{grid-column:1 / -1; min-height:48px;}
-.result-actions .single-repeat #resErrors,
-.result-actions.single-repeat #resErrors,
-.result-actions.single-repeat #resSkipped{grid-column:1 / -1;}
+.result-actions .btn-primary,.result-actions .btn-share{width:100%; min-height:48px;}
+.result-actions .btn{width:100%; box-sizing:border-box; display:flex; flex-direction:row; justify-content:space-between; text-align:left;}
+.result-actions .btn-primary,.result-actions .btn-share{justify-content:center; text-align:center;}
+.result-actions .btn .action-label{flex:1; text-align:left;}
+.result-actions .btn-share .action-label{text-align:center;}
 .result-actions .action-count{display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.09); color:var(--muted); font-size:11px; font-weight:700; line-height:1.2; white-space:nowrap;}
 @media(max-width:380px){.result{padding:14px 12px}.result-stats{gap:8px 12px;font-size:13px}.result-actions{gap:7px}.result-actions .btn{font-size:13px;padding:9px 8px}}
 
@@ -1858,11 +1859,11 @@ function renderResult(){
         <div><span>Пропущено</span><b>${skipped}</b></div>
         <div><span>Время</span><b>${fmtTime(timeRemaining)}</b></div>
       </div>
-      <div class="result-actions ${Number(stats.bad>0)+Number(skipped>0)===1?'single-repeat':''}">
-        <button class="btn btn-primary" id="resRestart">${ICON.refresh} Пройти заново</button>
-        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">${ICON.refresh} Повторить ошибки <span class="action-count">${stats.bad}</span></button>`:''}
-        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">${ICON.book} Пропущенные <span class="action-count">${skipped}</span></button>`:''}
-        <button class="btn btn-dark btn-share" id="resShare">${ICON.share} Поделиться результатом</button>
+      <div class="result-actions">
+        <button class="btn btn-primary" id="resRestart">${ICON.refresh}<span class="action-label">Пройти заново</span></button>
+        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">${ICON.refresh}<span class="action-label">Повторить ошибки</span><span class="action-count">${stats.bad}</span></button>`:''}
+        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">${ICON.book}<span class="action-label">Повторить пропущенные</span><span class="action-count">${skipped}</span></button>`:''}
+        <button class="btn btn-dark btn-share" id="resShare">${ICON.share}<span class="action-label">Поделиться результатом</span></button>
       </div>
     </div>`;
   const restoreFinishedTestContext = () => {
