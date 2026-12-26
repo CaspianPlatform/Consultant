@@ -83,7 +83,8 @@ header{
   font-weight:600; font-variant-numeric:tabular-nums; display:flex;
   align-items:center; gap:4px; font-size:11.5px; border:1px solid #383838;
 }
-.timer-badge svg{width:12px; height:12px; color:var(--bad); flex-shrink:0;}
+.timer-badge svg{width:12px; height:12px; color:#bdbdbd; flex-shrink:0;}
+.timer-badge.warn svg{color:var(--bad);}
 .timer-badge.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .progress-bar-bg{height:3px; background:var(--border); border-radius:2px; overflow:hidden;}
 .progress-bar-fill{height:100%; background:var(--accent); width:0%; transition:.3s;}
@@ -876,7 +877,7 @@ let state = {
   },
   session: null
 };
-let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
+let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0, activeQuestionTimerQi = null;
 let LAST_RESULT_STATS = null;
 let navWindowStart = 0, navWindowEnd = 0;
 let currentCardIndex = -1;
@@ -1587,7 +1588,7 @@ function renderCardAt(idx){
         ${READ_ONLY_MODE ? '' : `<button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button><button class="finish-btn" data-finish="1">${ICON.close}</button>`}
       </div>
     </div>
-    ${hasQuestionTimer ? `<div class="question-timer" id="questionTimer-${qIndex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
+    ${hasQuestionTimer ? `<div class="question-timer" id="questionTimer-${qIndex}" style="${checked || state.session.timedOut?.[qIndex] ? 'display:flex' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${Math.max(0, Number(state.session.questionTimeRemaining?.[qIndex] ?? state.settings.questionTimerSec))} сек</span></div>` : ''}
     <div class="q-text">${escapeHtml(q.q)}</div>
     <div class="opts-list">
       ${opts.map(opt => {
@@ -1774,20 +1775,61 @@ function applyAnswerStyles(qIndex){
   }
 }
 function startQuestionTimer(){
-  stopQuestionTimer();
-  if (READ_ONLY_MODE || !state.settings.questionTimerSec || !state.session) return;
-  const qi = state.session.order[state.session.pos];
+  const qi = state.session?.order?.[state.session.pos];
+  // Stop only the previously active countdown, preserving its own remaining time.
+  if (activeQuestionTimerQi != null && activeQuestionTimerQi !== qi) stopQuestionTimer();
+  if (READ_ONLY_MODE || !state.settings.questionTimerSec || !state.session || qi == null) return;
+
+  if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
   const el = document.getElementById('questionTimer-'+qi);
+  const remaining = state.session.questionTimeRemaining[qi] == null
+    ? state.settings.questionTimerSec
+    : Math.max(0, Number(state.session.questionTimeRemaining[qi]) || 0);
+  state.session.questionTimeRemaining[qi] = remaining;
+
+  // Once answered/checked/timed out, the timer is frozen permanently for this question.
+  if (state.session.checked?.[qi] || state.session.timedOut?.[qi]) {
+    if (el) {
+      el.style.display = 'flex';
+      el.querySelector('span').textContent = remaining + ' сек';
+      el.classList.toggle('warn', remaining <= 5);
+    }
+    if (activeQuestionTimerQi === qi) stopQuestionTimer();
+    return;
+  }
+
+  if (activeQuestionTimerQi === qi && questionInterval) return;
+  if (activeQuestionTimerQi != null) stopQuestionTimer();
+  questionTimeLeft = remaining;
   if (!el) return;
-  questionTimeLeft = state.settings.questionTimerSec;
+  if (questionTimeLeft <= 0) { autoFailQuestion(qi); return; }
+
+  activeQuestionTimerQi = qi;
   el.style.display = 'flex';
   updateQuestionTimerUI(qi);
   questionInterval = setInterval(() => {
-    questionTimeLeft--; updateQuestionTimerUI(qi);
-    if (questionTimeLeft <= 0){ stopQuestionTimer(); autoFailQuestion(qi); }
+    if (!state.session || state.session.order[state.session.pos] !== qi || state.session.checked?.[qi] || state.session.timedOut?.[qi]) {
+      stopQuestionTimer();
+      return;
+    }
+    questionTimeLeft = Math.max(0, questionTimeLeft - 1);
+    state.session.questionTimeRemaining[qi] = questionTimeLeft;
+    updateQuestionTimerUI(qi);
+    if (questionTimeLeft <= 0){
+      stopQuestionTimer();
+      autoFailQuestion(qi);
+    }
   }, 1000);
 }
-function stopQuestionTimer(){ clearInterval(questionInterval); questionInterval = null; }
+function stopQuestionTimer(){
+  if (activeQuestionTimerQi != null && state.session) {
+    if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
+    state.session.questionTimeRemaining[activeQuestionTimerQi] = Math.max(0, questionTimeLeft);
+  }
+  clearInterval(questionInterval);
+  questionInterval = null;
+  activeQuestionTimerQi = null;
+}
 function updateQuestionTimerUI(qi){
   const el = document.getElementById('questionTimer-'+qi); if (!el) return;
   el.querySelector('span').textContent = Math.max(0, questionTimeLeft) + ' сек';
@@ -1797,6 +1839,7 @@ function autoFailQuestion(qi){
   if (!state.session || state.session.checked?.[qi]) return;
   if (!state.session.checked) state.session.checked = {};
   if (!state.session.timedOut) state.session.timedOut = {};
+  if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
   state.session.checked[qi] = true;
   state.session.timedOut[qi] = true;
   saveStateSync(); updateStats(); updateNavButtonByQi(qi); applyAnswerStyles(qi);
@@ -1922,6 +1965,7 @@ async function startSession(customOrder = null, restore = false){
   if (restore && state.session){
     if (!Number.isFinite(Number(state.session.startedAt))) state.session.startedAt = Date.now();
     if (!state.session.timedOut) state.session.timedOut = {};
+  if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=30);
     if (timeRemaining>0) startTimer();
@@ -1943,7 +1987,7 @@ async function startSession(customOrder = null, restore = false){
   }
   if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
   navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
-  state.session = { order, pos:0, answers:{}, checked:{}, timedOut:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0, startedAt: Date.now() };
+  state.session = { order, pos:0, answers:{}, checked:{}, timedOut:{}, questionTimeRemaining:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0, startedAt: Date.now() };
   timeRemaining = READ_ONLY_MODE ? 0 : state.settings.testTimerMinutes*60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
