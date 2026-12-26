@@ -618,6 +618,7 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
   <div class="setting-group">
     <div class="setting-title">Параметры</div>
     <label class="setting-row"><input type="checkbox" id="chkAnswerNow" checked><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Ответ сразу</span></label>
+    <label class="setting-row"><input type="checkbox" id="chkDisableTimers"><span class="share-switch" aria-hidden="true"><span class="share-switch-thumb"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.2 6.4 11l6.1-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span>Отключить таймеры</span></label>
   </div>
 
   <div class="setting-group">
@@ -874,7 +875,7 @@ let state = {
   favorites: {},
   settings: {
     answerNow: true, shuffleQ: false, shuffleA: false, showCorrect: true,
-    testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0,
+    testTimerMinutes: 15, questionLimit: 0, questionTimerSec: 0, timersEnabled: true,
     frozenOrder: null, rangeFrom: 1, rangeTo: 0
   },
   session: null
@@ -1196,7 +1197,7 @@ async function openPersonalTest(id){
     settings: {
       answerNow: state.settings.answerNow, shuffleQ: state.settings.shuffleQ, shuffleA: state.settings.shuffleA,
       testTimerMinutes: state.settings.testTimerMinutes, questionLimit: 0,
-      questionTimerSec: state.settings.questionTimerSec, frozenOrder: null,
+      questionTimerSec: state.settings.questionTimerSec, timersEnabled: state.settings.timersEnabled !== false, frozenOrder: null,
       rangeFrom: 1, rangeTo: 0
     },
     session: null
@@ -1780,7 +1781,7 @@ function startQuestionTimer(){
   const qi = state.session?.order?.[state.session.pos];
   // Stop only the previously active countdown, preserving its own remaining time.
   if (activeQuestionTimerQi != null && activeQuestionTimerQi !== qi) stopQuestionTimer();
-  if (READ_ONLY_MODE || !state.settings.questionTimerSec || !state.session || qi == null) return;
+  if (READ_ONLY_MODE || state.settings.timersEnabled === false || !state.settings.questionTimerSec || !state.session || qi == null) return;
 
   if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
   const el = document.getElementById('questionTimer-'+qi);
@@ -1958,6 +1959,7 @@ async function startSession(customOrder = null, restore = false){
   stopTimer(); stopQuestionTimer();
   applyTitles(CURRENT_TEST_TITLE);
   document.getElementById('progressContainer').classList.toggle('hidden', READ_ONLY_MODE);
+  document.getElementById('timerDisplay').classList.toggle('hidden', READ_ONLY_MODE || state.settings.timersEnabled === false);
   document.getElementById('navContainer').classList.remove('hidden');
   const statsBar = document.querySelector('.stats-bar');
   LAST_RESULT_STATS = null;
@@ -1970,7 +1972,7 @@ async function startSession(customOrder = null, restore = false){
   if (!state.session.questionTimeRemaining) state.session.questionTimeRemaining = {};
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
     document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=30);
-    if (timeRemaining>0) startTimer();
+    if (timeRemaining>0 && state.settings.timersEnabled !== false) startTimer();
     navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
     renderAllQuestions(); updateStats(); renderNavGrid();
     return;
@@ -1993,11 +1995,12 @@ async function startSession(customOrder = null, restore = false){
   timeRemaining = READ_ONLY_MODE ? 0 : state.settings.testTimerMinutes*60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
-  if (!READ_ONLY_MODE) { saveStateImmediate(); saveSessionMeta(); startTimer(); }
+  if (!READ_ONLY_MODE) { saveStateImmediate(); saveSessionMeta(); if (state.settings.timersEnabled !== false) startTimer(); }
   renderAllQuestions(); updateStats(); renderNavGrid();
 }
 function startTimer(){
   clearInterval(timerInterval);
+  if (READ_ONLY_MODE || state.settings.timersEnabled === false) return;
   timerInterval = setInterval(() => {
     timeRemaining--; if (timeRemaining<0) timeRemaining=0;
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
@@ -3168,12 +3171,14 @@ statsOverlay.onclick = closeStats;
    SETTINGS UI
    ============================================================ */
 const chkAnswerNow = document.getElementById('chkAnswerNow');
+const chkDisableTimers = document.getElementById('chkDisableTimers');
 const testTimerInput = document.getElementById('testTimerInput'), questionTimerInput = document.getElementById('questionTimerInput');
 const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
 const rangeFromInput = document.getElementById('rangeFromInput'), rangeToInput = document.getElementById('rangeToInput');
 function updateSidebarUI(){
   const cfg = settingsDraft || state.settings;
   chkAnswerNow.checked = cfg.answerNow;
+  chkDisableTimers.checked = cfg.timersEnabled === false;
   testTimerInput.value = cfg.testTimerMinutes;
   questionTimerInput.value = cfg.questionTimerSec;
   sideQCount.value = (cfg.questionLimit===TOTAL || TOTAL===0) ? '' : cfg.questionLimit;
@@ -3198,13 +3203,14 @@ function updateSidebarUI(){
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
 }
 chkAnswerNow.onchange = e => { (settingsDraft ||= cloneSettings()).answerNow = e.target.checked; updateSidebarUI(); };
+chkDisableTimers.onchange = e => { (settingsDraft ||= cloneSettings()).timersEnabled = !e.target.checked; updateSidebarUI(); };
 testTimerInput.onchange = e => { (settingsDraft ||= cloneSettings()).testTimerMinutes = Math.max(1, Math.min(180, Number(e.target.value)||15)); updateSidebarUI(); };
 questionTimerInput.onchange = e => { (settingsDraft ||= cloneSettings()).questionTimerSec = Math.max(0, Math.min(600, Number(e.target.value)||0)); updateSidebarUI(); };
 sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; (settingsDraft ||= cloneSettings()).questionLimit = v; updateSidebarUI(); };
 document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; (settingsDraft ||= cloneSettings()).questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); updateSidebarUI(); }; });
 rangeFromInput.onchange = e => { (settingsDraft ||= cloneSettings()).rangeFrom = Number(e.target.value)||1; updateSidebarUI(); };
 rangeToInput.onchange = e => { const v = Number(e.target.value); (settingsDraft ||= cloneSettings()).rangeTo = v>0?v:0; updateSidebarUI(); };
-document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
+document.getElementById('btnStartTimer').onclick = () => { if (state.settings.timersEnabled === false) { uiAlert({ title:'Таймеры отключены', text:'Включите таймеры в разделе «Параметры», чтобы запустить общий таймер.', icon:'info' }); return; } timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
 document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes*60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
 document.getElementById('btnRestart').onclick = async () => { if (settingsChanged()) await applySettingsDraftAndRestart(); else await startSession(); closeSidebar(true); };
