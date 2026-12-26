@@ -222,6 +222,19 @@
       "title": "Аттестация: 26.11.2026 (копия)",
       "questionCount": 150,
       "bytes": 96443
+    },
+    "5qi71JYxyFzd1": {
+      "repo": "ConsultantCloud/Consultant",
+      "prefix": "cd66746214",
+      "file": "cd66746214/37fa265907c4.json",
+      "parts": null,
+      "blobs": [],
+      "fileSizes": {
+        "cd66746214/37fa265907c4.json": 96443
+      },
+      "title": "Аттестация: 26.11.2026 (копия)",
+      "questionCount": 150,
+      "bytes": 96443
     }
   },
   "rawBranch": "main",
