@@ -3132,9 +3132,29 @@ async function restoreLastSession(){
    SIDEBARS
    ============================================================ */
 const overlay = document.getElementById('sidebarOverlay'), sidebar = document.getElementById('sidebar');
+let settingsDraft = null;
+function cloneSettings(){ return JSON.parse(JSON.stringify(state.settings)); }
+function settingsChanged(){ return !!settingsDraft && JSON.stringify(settingsDraft) !== JSON.stringify(state.settings); }
+function discardSettingsDraft(){ settingsDraft = cloneSettings(); updateSidebarUI(); }
+async function applySettingsDraftAndRestart(){
+  if (!settingsDraft || !settingsChanged()) return;
+  state.settings = { ...state.settings, ...settingsDraft };
+  if (!state.settings.shuffleQ) state.settings.frozenOrder = null;
+  settingsDraft = cloneSettings();
+  saveStateSync();
+  await startSession();
+  settingsDraft = cloneSettings();
+}
+async function confirmPendingSettings(){
+  if (!settingsChanged()) return true;
+  const ok = await uiConfirm({ title:'Настройки изменены', text:'Чтобы применить новые параметры, необходимо начать тест заново. Текущий прогресс будет сброшен. Если отменить изменения, тест продолжится с прежними настройками.', icon:'warn', okText:'Начать заново', cancelText:'Отменить изменения' });
+  if (ok) await applySettingsDraftAndRestart();
+  else discardSettingsDraft();
+  return true;
+}
 const statsOverlay = document.getElementById('statsOverlay'), statsSidebar = document.getElementById('statsSidebar');
-function openSidebar(){ overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); renderPersonalTests(); if (tg?.BackButton) tg.BackButton.show(); }
-function closeSidebar(){ overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) flushSaveNow(); }
+function openSidebar(){ settingsDraft = cloneSettings(); overlay.classList.add('show'); sidebar.classList.add('show'); updateSidebarUI(); renderPersonalTests(); if (tg?.BackButton) tg.BackButton.show(); }
+async function closeSidebar(force=false){ if (!force && settingsChanged()){ await confirmPendingSettings(); } overlay.classList.remove('show'); sidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); if (state.session) flushSaveNow(); settingsDraft = cloneSettings(); }
 function openStats(){ renderStatsView(); statsOverlay.classList.add('show'); statsSidebar.classList.add('show'); if (tg?.BackButton) tg.BackButton.show(); }
 function closeStats(){ statsOverlay.classList.remove('show'); statsSidebar.classList.remove('show'); if (tg?.BackButton) tg.BackButton.hide(); }
 document.getElementById('openSettingsBtn').onclick = openSidebar;
@@ -3152,41 +3172,45 @@ const testTimerInput = document.getElementById('testTimerInput'), questionTimerI
 const sideQCount = document.getElementById('sideQCount'), sideMaxQ = document.getElementById('sideMaxQ');
 const rangeFromInput = document.getElementById('rangeFromInput'), rangeToInput = document.getElementById('rangeToInput');
 function updateSidebarUI(){
-  chkAnswerNow.checked = state.settings.answerNow;
-  testTimerInput.value = state.settings.testTimerMinutes;
-  questionTimerInput.value = state.settings.questionTimerSec;
-  sideQCount.value = (state.settings.questionLimit===TOTAL || TOTAL===0) ? '' : state.settings.questionLimit;
+  const cfg = settingsDraft || state.settings;
+  chkAnswerNow.checked = cfg.answerNow;
+  testTimerInput.value = cfg.testTimerMinutes;
+  questionTimerInput.value = cfg.questionTimerSec;
+  sideQCount.value = (cfg.questionLimit===TOTAL || TOTAL===0) ? '' : cfg.questionLimit;
   sideMaxQ.textContent = TOTAL;
-  const { from, to } = computeClampedRange();
+  const maxRange = TOTAL || 1;
+  let from = Number(cfg.rangeFrom) || 1, to = Number(cfg.rangeTo) || 0;
+  from = Math.max(1, Math.min(maxRange, from));
+  to = (to <= 0 || to > maxRange) ? maxRange : Math.max(from, to);
   rangeFromInput.max = TOTAL||1; rangeToInput.max = TOTAL||1;
   rangeFromInput.value = from; rangeToInput.value = (to===TOTAL)?'':to;
   rangeToInput.placeholder = TOTAL?String(TOTAL):'По';
   const bq = document.getElementById('btnToggleShuffleQ');
-  bq.textContent = state.settings.shuffleQ?'Отменить перемешивание вопросов':'Перемешать вопросы';
-  bq.className = state.settings.shuffleQ?'btn btn-active-toggle':'btn btn-dark';
+  bq.textContent = cfg.shuffleQ?'Отменить перемешивание вопросов':'Перемешать вопросы';
+  bq.className = cfg.shuffleQ?'btn btn-active-toggle':'btn btn-dark';
   const ba = document.getElementById('btnToggleShuffleA');
-  ba.textContent = state.settings.shuffleA?'Отменить перемешивание ответов':'Перемешать варианты';
-  ba.className = state.settings.shuffleA?'btn btn-active-toggle':'btn btn-dark';
+  ba.textContent = cfg.shuffleA?'Отменить перемешивание ответов':'Перемешать варианты';
+  ba.className = cfg.shuffleA?'btn btn-active-toggle':'btn btn-dark';
   document.querySelectorAll('[data-limit]').forEach(btn => { btn.classList.remove('btn-active-toggle'); btn.classList.add('btn-dark'); });
-  if (state.settings.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
-  else { const m = document.querySelector(`[data-limit="${state.settings.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
+  if (cfg.questionLimit===TOTAL || TOTAL===0){ const allBtn = document.querySelector('[data-limit="all"]'); if (allBtn){ allBtn.classList.remove('btn-dark'); allBtn.classList.add('btn-active-toggle'); } }
+  else { const m = document.querySelector(`[data-limit="${cfg.questionLimit}"]`); if (m){ m.classList.remove('btn-dark'); m.classList.add('btn-active-toggle'); } }
   document.getElementById('btnEditCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
 }
-chkAnswerNow.onchange = e => { state.settings.answerNow = e.target.checked; saveStateSync(); if (state.session) renderAllQuestions(); flushSaveNow(); };
-testTimerInput.onchange = e => { state.settings.testTimerMinutes = Number(e.target.value)||15; saveStateSync(); flushSaveNow(); };
-questionTimerInput.onchange = e => { state.settings.questionTimerSec = Math.max(0, Number(e.target.value)||0); saveStateSync(); flushSaveNow(); };
-sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; state.settings.questionLimit = v; e.target.value = v===TOTAL?'':v; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
-document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; state.settings.questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); saveStateSync(); updateSidebarUI(); flushSaveNow(); }; });
-rangeFromInput.onchange = e => { state.settings.rangeFrom = Number(e.target.value)||1; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
-rangeToInput.onchange = e => { const v = Number(e.target.value); state.settings.rangeTo = v>0?v:0; saveStateSync(); updateSidebarUI(); flushSaveNow(); };
+chkAnswerNow.onchange = e => { (settingsDraft ||= cloneSettings()).answerNow = e.target.checked; updateSidebarUI(); };
+testTimerInput.onchange = e => { (settingsDraft ||= cloneSettings()).testTimerMinutes = Math.max(1, Math.min(180, Number(e.target.value)||15)); updateSidebarUI(); };
+questionTimerInput.onchange = e => { (settingsDraft ||= cloneSettings()).questionTimerSec = Math.max(0, Math.min(600, Number(e.target.value)||0)); updateSidebarUI(); };
+sideQCount.onchange = e => { let v = Number(e.target.value); if (!v||v<1) v=TOTAL; if (v>TOTAL) v=TOTAL; (settingsDraft ||= cloneSettings()).questionLimit = v; updateSidebarUI(); };
+document.querySelectorAll('[data-limit]').forEach(btn => { btn.onclick = () => { const val = btn.dataset.limit; (settingsDraft ||= cloneSettings()).questionLimit = (val==='all')?TOTAL:Math.min(Number(val),TOTAL); updateSidebarUI(); }; });
+rangeFromInput.onchange = e => { (settingsDraft ||= cloneSettings()).rangeFrom = Number(e.target.value)||1; updateSidebarUI(); };
+rangeToInput.onchange = e => { const v = Number(e.target.value); (settingsDraft ||= cloneSettings()).rangeTo = v>0?v:0; updateSidebarUI(); };
 document.getElementById('btnStartTimer').onclick = () => { timeRemaining = state.settings.testTimerMinutes*60; startTimer(); closeSidebar(); };
 document.getElementById('btnStopTimer').onclick = stopTimer;
 document.getElementById('btnResetTimer').onclick = () => { stopTimer(); timeRemaining = state.settings.testTimerMinutes*60; document.getElementById('timerText').textContent = fmtTime(timeRemaining); document.getElementById('timerDisplay').classList.remove('warn'); saveStateSync(); };
-document.getElementById('btnRestart').onclick = async () => { const ok = await uiConfirm({ title:'Начать заново?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Начать', cancelText:'Отмена' }); if (ok){ await startSession(); closeSidebar(); } };
-document.getElementById('btnToggleShuffleQ').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Перемешать вопросы?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Перемешать', cancelText:'Отмена' }); if (!ok) return; } state.settings.shuffleQ = !state.settings.shuffleQ; if (!state.settings.shuffleQ) state.settings.frozenOrder=null; saveStateSync(); updateSidebarUI(); await startSession(); };
-document.getElementById('btnToggleShuffleA').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Перемешать варианты?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Перемешать', cancelText:'Отмена' }); if (!ok) return; } state.settings.shuffleA = !state.settings.shuffleA; saveStateSync(); updateSidebarUI(); await startSession(); };
-document.getElementById('btnReshuffle').onclick = async () => { if (state.session){ const ok = await uiConfirm({ title:'Пересоздать порядок?', text:'Текущий прогресс будет сброшен.', icon:'warn', okText:'Пересоздать', cancelText:'Отмена' }); if (!ok) return; } state.settings.frozenOrder = null; saveStateSync(); await startSession(); closeSidebar(); };
+document.getElementById('btnRestart').onclick = async () => { if (settingsChanged()) await applySettingsDraftAndRestart(); else await startSession(); closeSidebar(true); };
+document.getElementById('btnToggleShuffleQ').onclick = () => { const cfg = settingsDraft ||= cloneSettings(); cfg.shuffleQ = !cfg.shuffleQ; if (!cfg.shuffleQ) cfg.frozenOrder=null; updateSidebarUI(); };
+document.getElementById('btnToggleShuffleA').onclick = () => { const cfg = settingsDraft ||= cloneSettings(); cfg.shuffleA = !cfg.shuffleA; updateSidebarUI(); };
+document.getElementById('btnReshuffle').onclick = async () => { const cfg = settingsDraft ||= cloneSettings(); cfg.frozenOrder = null; if (settingsChanged()) await applySettingsDraftAndRestart(); else { state.settings.frozenOrder = null; saveStateSync(); await startSession(); } closeSidebar(true); };
 document.getElementById('btnOnlyFav').onclick = async () => { const favs = Object.keys(state.favorites).map(Number); if (!favs.length){ await uiAlert({ title:'Избранных нет', text:'Добавьте вопросы в избранное.', icon:'info' }); return; } await startSession(favs); closeSidebar(); };
 document.getElementById('btnOnlyErrors').onclick = async () => {
   if (!CURRENT_TEST_ID){ await uiAlert({ title:'Нет теста', text:'Сначала откройте тест.', icon:'info' }); return; }
