@@ -1443,13 +1443,17 @@ function getStats(){
 }
 function updateStats(){
   const s = state.session ? getStats() : (LAST_RESULT_STATS || getStats());
-  const completionPct = s.total ? Math.round(s.good / s.total * 100) : 0;
+  // During an active test, unanswered questions remain provisional; only confirmed
+  // mistakes reduce accuracy. At completion, skipped questions are also penalized.
+  const accuracyPct = s.total
+    ? Math.round((state.session ? s.total - s.bad : s.good) / s.total * 100)
+    : 0;
   document.getElementById('sAns').textContent = s.answered;
   document.getElementById('sGood').textContent = s.good;
   document.getElementById('sBad').textContent = s.bad;
   document.getElementById('sRemaining').textContent = Math.max(0, s.total - s.answered);
-  document.getElementById('statsPercent').textContent = completionPct + '%';
-  document.getElementById('progressFill').style.width = completionPct + '%';
+  document.getElementById('statsPercent').textContent = accuracyPct + '%';
+  document.getElementById('progressFill').style.width = accuracyPct + '%';
   if (state.session) updateNavButtonCurrent();
 }
 
