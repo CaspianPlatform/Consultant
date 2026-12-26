@@ -137,7 +137,8 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
 .finish-btn:hover{color:var(--bad);}
 .edit-btn:hover,.share-q-btn:hover{color:var(--accent);}
 .star-btn svg,.finish-btn svg,.edit-btn svg,.share-q-btn svg{width:22px; height:22px;}
-.question-timer{display:none; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border); padding:4px 10px; border-radius:6px; font-size:12px; font-variant-numeric:tabular-nums; color:var(--text); width:max-content; margin-bottom:12px; font-weight:600;}
+.question-timer{display:none; align-items:center; gap:4px; background:#292929; border:1px solid #383838; padding:4px 7px; border-radius:8px; font-size:11.5px; font-variant-numeric:tabular-nums; color:var(--bad); width:max-content; margin-bottom:12px; font-weight:600;}
+.question-timer svg{width:12px; height:12px; color:var(--bad); flex-shrink:0;}
 .question-timer.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .q-text{font-size:16px; margin-bottom:16px; line-height:1.4; color:var(--text); font-weight:500; overflow-wrap:anywhere;}
 .opt{display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; background:var(--panel2); color:var(--text); border:1px solid var(--border); padding:12px 14px; border-radius:var(--radius-sm); margin-bottom:8px; cursor:pointer; font-size:14px; transition:.15s; overflow-wrap:anywhere;}
@@ -1419,8 +1420,10 @@ function getStats(){
   let answered = 0, good = 0, bad = 0;
   for (const qi of order){
     const a = normalizeSelected(state.session.answers[qi]);
-    if (!a.length) continue;
+    const timedOut = !!state.session.timedOut?.[qi];
+    if (!a.length && !timedOut) continue;
     answered++;
+    if (timedOut) { bad++; continue; }
     if (state.session.checked?.[qi]){
       if (isCorrectAnswer(QUESTIONS[qi], a)) good++; else bad++;
     }
@@ -1452,8 +1455,8 @@ function updateNavButtonByQi(qIndex){
   btn.classList.remove('good','bad','white-passed');
   const ans = normalizeSelected(state.session.answers[qIndex]);
   const checked = state.session.checked && state.session.checked[qIndex];
-  if (checked && ans.length){ if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good'); else btn.classList.add('bad'); }
-  else if (checked && state.session.timedOut?.[qIndex]) btn.classList.add('bad');
+  if (checked && state.session.timedOut?.[qIndex]) btn.classList.add('bad');
+  else if (checked && ans.length){ if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good'); else btn.classList.add('bad'); }
   else if (ans.length) btn.classList.add('white-passed');
 }
 function renderNavGrid(){
@@ -1473,7 +1476,8 @@ function renderNavGrid(){
     if (i===pos) btn.classList.add('active');
     btn.textContent = qIndex+1;
     const ans = normalizeSelected(state.session.answers[qIndex]), checked = state.session.checked && state.session.checked[qIndex];
-    if (checked && ans.length){ if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good'); else btn.classList.add('bad'); }
+    if (checked && state.session.timedOut?.[qIndex]) btn.classList.add('bad');
+    else if (checked && ans.length){ if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good'); else btn.classList.add('bad'); }
     else if (ans.length) btn.classList.add('white-passed');
     frag.appendChild(btn);
   }
@@ -1583,7 +1587,7 @@ function renderCardAt(idx){
         ${READ_ONLY_MODE ? '' : `<button class="star-btn ${state.favorites[qIndex]?'active':''}" data-fav="${qIndex}">${state.favorites[qIndex]?ICON.starFilled:ICON.star}</button><button class="finish-btn" data-finish="1">${ICON.close}</button>`}
       </div>
     </div>
-    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer-${qIndex}"><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
+    ${hasQuestionTimer && isActive ? `<div class="question-timer" id="questionTimer-${qIndex}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>${state.settings.questionTimerSec} сек</span></div>` : ''}
     <div class="q-text">${escapeHtml(q.q)}</div>
     <div class="opts-list">
       ${opts.map(opt => {
@@ -3070,7 +3074,7 @@ async function restoreLastSession(){
       checked: s.session.checked || {},
       renderedCount: 0
     };
-    timeRemaining = s.session.timeRemaining || state.settings.testTimerMinutes*60;
+    timeRemaining = Number.isFinite(Number(s.session.timeRemaining)) ? Math.max(0, Number(s.session.timeRemaining)) : state.settings.testTimerMinutes*60;
     updateStats();
     document.getElementById('sideMaxQ').textContent = TOTAL;
     await startSession(null, true);
