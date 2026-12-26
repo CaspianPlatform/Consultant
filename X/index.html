@@ -259,20 +259,23 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 .test-action-btn.danger:hover{color:var(--bad);}
 .test-action-btn svg{width:16px; height:16px;}
 
-.result{text-align:center; padding:24px 16px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
-.result .grade{font-size:56px; font-weight:800; color:var(--text); margin:8px 0;}
+.result{text-align:center; padding:16px 14px; flex:0 0 100%; background:var(--panel); border-radius:var(--radius); border:1px solid var(--border); height:max-content; display:block;}
+.result .grade{font-size:54px; line-height:1.05; font-weight:800; color:var(--text); margin:4px 0 2px;}
 .result .grade.grade-2{color:var(--bad);}
 .result .grade.grade-3{color:var(--text);}
 .result .grade.grade-4,.result .grade.grade-5{color:var(--good);}
-.result-actions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:16px;}
-.result-actions .btn{min-width:0; min-height:58px; padding:11px 10px; flex:none; flex-direction:column; gap:5px; line-height:1.2; text-align:center;}
-.result-actions .btn-primary,.result-actions .btn-share{grid-column:1 / -1; flex-direction:row; min-height:50px;}
-.result-actions .action-count{display:inline-flex; align-items:center; justify-content:center; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.09); color:var(--muted); font-size:11px; font-weight:600; line-height:1.2;}
-.result-actions .btn-primary .action-count{display:none;}
-@media(max-width:360px){.result-actions{gap:6px}.result-actions .btn{font-size:12px;padding:10px 7px}}
-.result .pct{font-size:18px; color:var(--muted); margin-bottom:20px;}
-.result-stats{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; font-size:14px;}
-.result-stats div{background:var(--panel2); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--text);}
+.result .pct{font-size:17px; color:var(--muted); margin:0 0 14px;}
+.result-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 18px; margin:0 auto 14px; padding:12px 4px; max-width:440px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); text-align:left; font-size:14px;}
+.result-stats div{display:flex; align-items:baseline; justify-content:space-between; gap:8px; min-width:0; color:var(--muted);}
+.result-stats b{color:var(--text); font-size:15px; font-weight:700; white-space:nowrap;}
+.result-actions{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px;}
+.result-actions .btn{min-width:0; min-height:48px; padding:10px 12px; flex:none; flex-direction:row; justify-content:center; align-items:center; gap:8px; line-height:1.15; text-align:center; font-size:14px;}
+.result-actions .btn-primary,.result-actions .btn-share{grid-column:1 / -1; min-height:48px;}
+.result-actions .single-repeat #resErrors,
+.result-actions.single-repeat #resErrors,
+.result-actions.single-repeat #resSkipped{grid-column:1 / -1;}
+.result-actions .action-count{display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.09); color:var(--muted); font-size:11px; font-weight:700; line-height:1.2; white-space:nowrap;}
+@media(max-width:380px){.result{padding:14px 12px}.result-stats{gap:8px 12px;font-size:13px}.result-actions{gap:7px}.result-actions .btn{font-size:13px;padding:9px 8px}}
 
 .modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:none; align-items:center; justify-content:center; padding:20px; opacity:0; transition:opacity .2s; -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);}
 .modal-overlay.show{display:flex; opacity:1;}
@@ -1850,15 +1853,15 @@ function renderResult(){
       <div style="font-size:15px;color:var(--muted)">Тест завершён</div>
       <div class="grade grade-${grade}">${grade}</div><div class="pct">${pct}% правильных</div>
       <div class="result-stats">
-        <div>Верно: <b style="color:var(--good)">${stats.good}</b></div>
-        <div>Неверно: <b style="color:var(--bad)">${stats.bad}</b></div>
-        <div>Пропущено: <b>${skipped}</b></div>
-        <div>Время: <b>${fmtTime(timeRemaining)}</b></div>
+        <div><span>Верно</span><b style="color:var(--good)">${stats.good}</b></div>
+        <div><span>Неверно</span><b style="color:var(--bad)">${stats.bad}</b></div>
+        <div><span>Пропущено</span><b>${skipped}</b></div>
+        <div><span>Время</span><b>${fmtTime(timeRemaining)}</b></div>
       </div>
-      <div class="result-actions">
+      <div class="result-actions ${Number(stats.bad>0)+Number(skipped>0)===1?'single-repeat':''}">
         <button class="btn btn-primary" id="resRestart">${ICON.refresh} Пройти заново</button>
-        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">${ICON.refresh} Повторить ошибки<span class="action-count">${stats.bad} вопросов</span></button>`:''}
-        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">${ICON.book} Повторить пропущенные<span class="action-count">${skipped} вопросов</span></button>`:''}
+        ${stats.bad>0?`<button class="btn btn-dark" id="resErrors">${ICON.refresh} Повторить ошибки <span class="action-count">${stats.bad}</span></button>`:''}
+        ${skipped>0?`<button class="btn btn-dark" id="resSkipped">${ICON.book} Пропущенные <span class="action-count">${skipped}</span></button>`:''}
         <button class="btn btn-dark btn-share" id="resShare">${ICON.share} Поделиться результатом</button>
       </div>
     </div>`;
