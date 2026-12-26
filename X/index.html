@@ -129,6 +129,9 @@ html[data-scheme="light"] .nav-btn.white-passed{background:rgba(0,0,0,.1);}
   padding:20px; border:1px solid var(--border); position:relative;
   box-sizing:border-box; width:100%; overflow-wrap:anywhere;
   height:100%; overflow-y:auto; margin:0;
+  /* Не позволяем iOS сдвигать содержимое карточки при pull-to-refresh/overscroll. */
+  overscroll-behavior-y:none; overflow-anchor:none;
+  -webkit-overflow-scrolling:touch;
   contain:layout style paint;
   display:none;
 }
