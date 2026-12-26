@@ -14,7 +14,7 @@
   --good:#2ecc71; --bad:#e74c3c; --star:#f1c40f; --warn:#f39c12;
   --btn-bg:#ffffff; --btn-text:#000000;
   --white:#ffffff; --black:#000000;
-  --timer-bg:#ffffff; --timer-text:#000000;
+  --timer-bg:#292929; --timer-text:#ffffff;
   --radius:12px; --radius-sm:8px;
   --font-scale:1;
 }
@@ -22,7 +22,7 @@ html[data-scheme="light"]{
   --bg:#ffffff; --panel:#f7f7f7; --panel2:#efefef; --border:#ddd;
   --text:#111; --muted:#666; --accent:#2f7bd6;
   --btn-bg:#2f7bd6; --btn-text:#fff;
-  --timer-bg:#111; --timer-text:#fff;
+  --timer-bg:#292929; --timer-text:#ffffff;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 html,body{
@@ -70,7 +70,9 @@ header{
   display:flex; justify-content:space-between; align-items:center;
   margin-bottom:10px; font-size:13px; flex-wrap:wrap; gap:8px;
 }
+.stats-row .answered-separator{color:#666; padding:0 3px; font-weight:500;}
 .stats-row span{color:var(--muted);}
+.stats-row .answered-total{color:#fff; font-weight:600;}
 .stats-row b{color:var(--text);}
 .stats-row b.good{color:var(--good);}
 .stats-row b.bad{color:var(--bad);}
@@ -78,8 +80,9 @@ header{
   background:var(--timer-bg); color:var(--timer-text);
   padding:6px 12px; border-radius:20px; font-weight:bold;
   font-variant-numeric:tabular-nums; display:flex; align-items:center;
-  gap:6px; font-size:13px; border:1px solid var(--border);
+  gap:6px; font-size:13px; border:1px solid #3a3a3a;
 }
+.timer-badge svg{color:#bdbdbd; flex-shrink:0;}
 .timer-badge.warn{background:var(--bad); color:#fff; border-color:var(--bad);}
 .progress-bar-bg{height:4px; background:var(--border); border-radius:2px; overflow:hidden;}
 .progress-bar-fill{height:100%; background:var(--accent); width:0%; transition:.3s;}
@@ -478,9 +481,9 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 </header>
 
 <div class="main-container">
-  <div class="stats-bar">
+  <div class="stats-bar hidden">
     <div class="stats-row">
-      <div>Отвечено: <b id="sAns">0</b> / <span id="sTot">0</span></div>
+      <div>Отвечено: <b id="sAns">0</b><span class="answered-separator">│</span><span class="answered-total" id="sTot">0</span></div>
       <div>Верно: <b class="good" id="sGood">0</b></div>
       <div>Неверно: <b class="bad" id="sBad">0</b></div>
       <div class="timer-badge" id="timerDisplay">
@@ -854,6 +857,7 @@ let state = {
   session: null
 };
 let timerInterval = null, questionInterval = null, questionTimeLeft = 0, timeRemaining = 0;
+let LAST_RESULT_STATS = null;
 let navWindowStart = 0, navWindowEnd = 0;
 let currentCardIndex = -1;
 
@@ -1163,6 +1167,7 @@ async function openPersonalTest(id){
   applyTitles(CURRENT_TEST_TITLE);
   QUESTIONS = t.questions;
   TOTAL = QUESTIONS.length;
+  LAST_RESULT_STATS = null;
   state = {
     favorites: {},
     settings: {
@@ -1404,7 +1409,7 @@ function getStats(){
   return { answered, good, bad, total: order.length };
 }
 function updateStats(){
-  const s = getStats();
+  const s = state.session ? getStats() : (LAST_RESULT_STATS || getStats());
   document.getElementById('sAns').textContent = s.answered;
   document.getElementById('sTot').textContent = s.total;
   document.getElementById('sGood').textContent = s.good;
@@ -1592,6 +1597,9 @@ function returnFromSharedLink(){
   stopTimer();
   stopQuestionTimer();
   state.session = null;
+  LAST_RESULT_STATS = null;
+  const statsBar = document.querySelector('.stats-bar');
+  if (statsBar) statsBar.classList.add('hidden');
   READ_ONLY_MODE = false;
   SINGLE_QUESTION_MODE = false;
   CURRENT_TEST_ID = null;
@@ -1795,6 +1803,11 @@ function renderResult(){
   const elapsedMs = state.session && Number.isFinite(Number(state.session.startedAt))
     ? Math.max(0, Date.now() - Number(state.session.startedAt))
     : fallbackElapsedMs;
+  LAST_RESULT_STATS = { answered:stats.answered, good:stats.good, bad:stats.bad, total:stats.total };
+  const statsBar = document.querySelector('.stats-bar');
+  if (statsBar) statsBar.classList.toggle('hidden', READ_ONLY_MODE);
+  document.getElementById('timerText').textContent = fmtTime(Math.floor(elapsedMs / 1000));
+  document.getElementById('timerDisplay').classList.remove('warn');
   appendHistory({
     testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
     date: new Date().toISOString(), total, good: stats.good, bad: stats.bad, skipped,
@@ -1881,6 +1894,7 @@ async function startSession(customOrder = null, restore = false){
   document.getElementById('progressContainer').classList.toggle('hidden', READ_ONLY_MODE);
   document.getElementById('navContainer').classList.remove('hidden');
   const statsBar = document.querySelector('.stats-bar');
+  LAST_RESULT_STATS = null;
   if (statsBar) statsBar.classList.toggle('hidden', READ_ONLY_MODE);
   document.getElementById('btnEditCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
@@ -3123,6 +3137,9 @@ document.getElementById('btnDeleteCurrentTest').onclick = async () => {
   const idToDelete = CURRENT_TEST_ID;
   deletePersonalTest(idToDelete);
   state.session = null;
+  LAST_RESULT_STATS = null;
+  const statsBar = document.querySelector('.stats-bar');
+  if (statsBar) statsBar.classList.add('hidden');
   CURRENT_TEST_ID = null;
   CURRENT_TEST_TITLE = null;
   try { localStorage.removeItem(LAST_TEST_KEY); } catch(e){}
