@@ -84,7 +84,7 @@ header{
   align-items:center; gap:4px; font-size:11.5px; border:1px solid #383838;
 }
 .timer-badge svg{width:12px; height:12px; color:#bdbdbd; flex-shrink:0;}
-.timer-badge.warn{background:var(--bad); color:#fff; border-color:var(--bad);}
+.timer-badge.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
 .progress-bar-bg{height:3px; background:var(--border); border-radius:2px; overflow:hidden;}
 .progress-bar-fill{height:100%; background:var(--accent); width:0%; transition:.3s;}
 @media(max-width:380px){
@@ -1453,6 +1453,7 @@ function updateNavButtonByQi(qIndex){
   const ans = normalizeSelected(state.session.answers[qIndex]);
   const checked = state.session.checked && state.session.checked[qIndex];
   if (checked && ans.length){ if (isCorrectAnswer(QUESTIONS[qIndex], ans)) btn.classList.add('good'); else btn.classList.add('bad'); }
+  else if (checked && state.session.timedOut?.[qIndex]) btn.classList.add('bad');
   else if (ans.length) btn.classList.add('white-passed');
 }
 function renderNavGrid(){
@@ -1791,16 +1792,13 @@ function updateQuestionTimerUI(qi){
 function autoFailQuestion(qi){
   if (!state.session || state.session.checked?.[qi]) return;
   if (!state.session.checked) state.session.checked = {};
+  if (!state.session.timedOut) state.session.timedOut = {};
   state.session.checked[qi] = true;
+  state.session.timedOut[qi] = true;
   saveStateSync(); updateStats(); updateNavButtonByQi(qi); applyAnswerStyles(qi);
   haptic('notify', 'error');
   updateErrorBank(qi, false); flushSaveNow();
-  const idx = state.session.order.indexOf(qi);
-  const next = idx + 1;
-  if (next < state.session.order.length){
-    state.session.pos = next; saveStateSync(); ensureChunkAround(next);
-    renderCardAt(next); renderCardAt(next+1); maybeRerenderNav(); scrollToCard(next);
-  } else renderResult();
+  // Не переключаем вопрос автоматически: пользователь остаётся на текущей карточке.
 }
 
 /* ============================================================
@@ -1830,7 +1828,7 @@ function renderResult(){
   appendHistory({
     testId: CURRENT_TEST_ID, title: CURRENT_TEST_TITLE,
     date: new Date().toISOString(), total, good: stats.good, bad: stats.bad, skipped,
-    time: timeRemaining, pct
+    time: Math.floor(elapsedMs / 1000), pct
   });
   state.session = null;
   saveStateSync(); flushSaveNow();
@@ -1857,7 +1855,7 @@ function renderResult(){
         <div><span>Верно</span><b style="color:var(--good)">${stats.good}</b></div>
         <div><span>Неверно</span><b style="color:var(--bad)">${stats.bad}</b></div>
         <div><span>Пропущено</span><b>${skipped}</b></div>
-        <div><span>Время</span><b>${fmtTime(timeRemaining)}</b></div>
+        <div><span>Время</span><b>${fmtTime(Math.floor(elapsedMs / 1000))}</b></div>
       </div>
       <div class="result-actions">
         <button class="btn btn-primary" id="resRestart">${ICON.refresh}<span class="action-label">Пройти заново</span></button>
@@ -1919,8 +1917,9 @@ async function startSession(customOrder = null, restore = false){
   document.getElementById('btnDeleteCurrentTest').classList.toggle('hidden', READ_ONLY_MODE || !isPersonalTest(CURRENT_TEST_ID));
   if (restore && state.session){
     if (!Number.isFinite(Number(state.session.startedAt))) state.session.startedAt = Date.now();
+    if (!state.session.timedOut) state.session.timedOut = {};
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
-    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
+    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=30);
     if (timeRemaining>0) startTimer();
     navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
     renderAllQuestions(); updateStats(); renderNavGrid();
@@ -1940,7 +1939,7 @@ async function startSession(customOrder = null, restore = false){
   }
   if (!order.length){ uiAlert({ title:'Пустой диапазон', text:'В выбранном диапазоне нет вопросов.', icon:'warn' }); return; }
   navWindowStart=0; navWindowEnd=0; currentCardIndex=-1;
-  state.session = { order, pos:0, answers:{}, checked:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0, startedAt: Date.now() };
+  state.session = { order, pos:0, answers:{}, checked:{}, timedOut:{}, mode: state.settings.answerNow?'normal':'exam', qShuffledOpts:{}, renderedCount:0, startedAt: Date.now() };
   timeRemaining = READ_ONLY_MODE ? 0 : state.settings.testTimerMinutes*60;
   document.getElementById('timerText').textContent = fmtTime(timeRemaining);
   document.getElementById('timerDisplay').classList.remove('warn');
@@ -1952,7 +1951,7 @@ function startTimer(){
   timerInterval = setInterval(() => {
     timeRemaining--; if (timeRemaining<0) timeRemaining=0;
     document.getElementById('timerText').textContent = fmtTime(timeRemaining);
-    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=60);
+    document.getElementById('timerDisplay').classList.toggle('warn', timeRemaining<=30);
     if (timeRemaining<=0){ stopTimer(); renderResult(); }
     if (timeRemaining%5===0) saveStateSync();
   }, 1000);
