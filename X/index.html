@@ -64,35 +64,38 @@ header{
 }
 .stats-bar{
   background:var(--panel); border:1px solid var(--border);
-  border-radius:12px; padding:8px 10px; width:100%; flex-shrink:0;
+  border-radius:12px; padding:9px 11px; width:100%; flex-shrink:0;
 }
+.stats-topline{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:7px;}
+.stats-percent{font-size:17px; line-height:1; font-weight:750; font-variant-numeric:tabular-nums; color:var(--good);}
 .stats-row{
-  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,.78fr) minmax(0,1fr) auto;
-  align-items:center; gap:5px; margin-bottom:7px; font-size:11.5px;
-  line-height:1.2; white-space:nowrap;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:start; gap:8px; text-align:center; margin-top:9px;
 }
-.stats-row > div{min-width:0;}
-.stats-row .answered-separator{color:#666; padding:0 2px; font-weight:500;}
-.stats-row span{color:var(--muted);}
-.stats-row .answered-total{color:#fff; font-weight:600;}
-.stats-row b{color:var(--text);}
+.stats-row > div{min-width:0; display:flex; flex-direction:column; gap:2px;}
+.stats-row b{font-size:16px; line-height:1.1; color:var(--text); font-weight:700; font-variant-numeric:tabular-nums;}
 .stats-row b.good{color:var(--good);}
 .stats-row b.bad{color:var(--bad);}
+.stats-row span{font-size:10.5px; line-height:1.2; color:var(--muted);}
 .timer-badge{
-  background:#292929; color:#fff; padding:4px 7px; border-radius:8px;
+  background:transparent; color:var(--text); padding:0; border:0; border-radius:0;
   font-weight:600; font-variant-numeric:tabular-nums; display:flex;
-  align-items:center; gap:4px; font-size:11.5px; border:1px solid #383838;
+  align-items:center; gap:4px; font-size:12px;
 }
-.timer-badge svg{width:12px; height:12px; color:#bdbdbd; flex-shrink:0;}
+.timer-badge svg{width:13px; height:13px; color:var(--muted); flex-shrink:0;}
 .timer-badge.warn svg{color:var(--bad);}
-.timer-badge.warn{background:rgba(231,76,60,.2); border-color:var(--bad); color:var(--bad);}
+.timer-badge.warn{background:transparent; border:0; color:var(--bad);}
 .timer-badge.warn #timerText{color:var(--bad);}
-.progress-bar-bg{height:3px; background:var(--border); border-radius:2px; overflow:hidden;}
-.progress-bar-fill{height:100%; background:var(--accent); width:0%; transition:.3s;}
+.progress-bar-bg{height:4px; background:var(--border); border-radius:3px; overflow:hidden;}
+.progress-bar-fill{height:100%; background:var(--good); width:0%; transition:.3s;}
+.stats-remaining{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; padding-top:8px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted);}
+.stats-remaining b{font-size:14px; color:var(--text); font-variant-numeric:tabular-nums;}
 @media(max-width:380px){
-  .stats-bar{padding:7px 8px;}
-  .stats-row{font-size:10.5px; gap:4px; grid-template-columns:minmax(0,1.5fr) minmax(0,.75fr) minmax(0,.95fr) auto;}
-  .timer-badge{font-size:10.5px; padding:4px 6px;}
+  .stats-bar{padding:8px 9px;}
+  .stats-row{gap:5px;}
+  .stats-row b{font-size:15px;}
+  .stats-row span{font-size:10px;}
+  .timer-badge{font-size:11.5px;}
 }
 
 .nav-container{
@@ -505,16 +508,20 @@ html[data-scheme="light"] .user-avatar{background:var(--panel2); color:var(--tex
 
 <div class="main-container">
   <div class="stats-bar hidden">
-    <div class="stats-row">
-      <div>Отвечено: <b id="sAns">0</b><span class="answered-separator">│</span><span class="answered-total" id="sTot">0</span></div>
-      <div>Верно: <b class="good" id="sGood">0</b></div>
-      <div>Неверно: <b class="bad" id="sBad">0</b></div>
+    <div class="stats-topline">
       <div class="timer-badge" id="timerDisplay">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span id="timerText">00:00</span>
       </div>
+      <div class="stats-percent" id="statsPercent">0%</div>
     </div>
     <div class="progress-bar-bg hidden" id="progressContainer"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="stats-row">
+      <div><b id="sAns">0</b><span>Отвечено</span></div>
+      <div><b class="good" id="sGood">0</b><span>Верно</span></div>
+      <div><b class="bad" id="sBad">0</b><span>Ошибки</span></div>
+    </div>
+    <div class="stats-remaining"><span>Осталось ответить</span><b id="sRemaining">0</b></div>
   </div>
 
   <div class="nav-container hidden" id="navContainer"><div class="nav-grid" id="navGrid"></div></div>
@@ -1436,11 +1443,13 @@ function getStats(){
 }
 function updateStats(){
   const s = state.session ? getStats() : (LAST_RESULT_STATS || getStats());
+  const completionPct = s.total ? Math.round(s.good / s.total * 100) : 0;
   document.getElementById('sAns').textContent = s.answered;
-  document.getElementById('sTot').textContent = s.total;
   document.getElementById('sGood').textContent = s.good;
   document.getElementById('sBad').textContent = s.bad;
-  document.getElementById('progressFill').style.width = (s.total ? (s.answered/s.total*100) : 0) + '%';
+  document.getElementById('sRemaining').textContent = Math.max(0, s.total - s.answered);
+  document.getElementById('statsPercent').textContent = completionPct + '%';
+  document.getElementById('progressFill').style.width = completionPct + '%';
   if (state.session) updateNavButtonCurrent();
 }
 
